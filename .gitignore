@@ -1,0 +1,22 @@
+# Environment & local data
+.env
+.env.local
+data/
+uploads/
+
+# Go build outputs
+/wiki
+/bin/
+*.exe
+*.test
+*.out
+
+# Frontend build / deps
+node_modules/
+dist/
+
+# Editor / OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
