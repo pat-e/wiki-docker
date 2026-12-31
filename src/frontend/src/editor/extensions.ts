@@ -19,6 +19,7 @@ import { Callout } from './nodes/Callout'
 import { ChildrenBlock } from './nodes/ChildrenBlock'
 import { CodeBlockWithCopy } from './nodes/CodeBlock'
 import { ResizableImage } from './nodes/ResizableImage'
+import { normalizeConfluenceCode } from './paste'
 import { SlashCommands, type SlashStore } from './slash'
 import { Uploads, type UploadHandlers } from './uploads'
 
@@ -141,10 +142,11 @@ export function editorExtensions(uploads: UploadHandlers, store: SlashStore, col
   ]
 }
 
-/** Google Docs wraps every paste in a <b style="font-weight:normal">, which would turn it all bold. */
 export function cleanPastedHTML(html: string): string {
-  if (!/font-weight:\s*normal/i.test(html)) return html
+  if (!/font-weight:\s*normal|syntaxhighlighter|codeContent|wysiwyg-macro|code-?block|class\s*=\s*["']code["']/i.test(html)) return html
   const doc = new DOMParser().parseFromString(html, 'text/html')
+  normalizeConfluenceCode(doc)
+  // Google Docs wraps every paste in a <b style="font-weight:normal">, which would turn it all bold.
   doc.querySelectorAll('b').forEach((b) => {
     if (b.style.fontWeight === 'normal') b.replaceWith(...b.childNodes)
   })

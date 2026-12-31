@@ -1,4 +1,4 @@
-import { Check, ImageUp, Maximize2, Replace, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Check, ImageUp, Maximize2, Replace, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, errorMessage } from '@/lib/api'
 import type { PinnedImage } from '@/lib/types'
@@ -7,7 +7,7 @@ import { Skeleton } from '../ui/Bits'
 import { Button, IconButton } from '../ui/Button'
 import { useFeedback } from '../ui/Feedback'
 import { FormError } from '../ui/Field'
-import { Modal } from '../ui/Modal'
+import { ImageLightbox } from '../ui/ImageLightbox'
 
 export function PinnedImagePanel() {
   const { confirm, toastError } = useFeedback()
@@ -143,7 +143,12 @@ export function PinnedImagePanel() {
               <Trash2 size={14} /> Remove
             </Button>
           </div>
-          {open && <Lightbox image={image} onClose={() => setOpen(false)} />}
+          {open && (
+            <ImageLightbox
+              items={[{ src: image.url, title: image.caption || image.filename, filename: image.filename }]}
+              onClose={() => setOpen(false)}
+            />
+          )}
         </>
       ) : (
         <button
@@ -157,32 +162,5 @@ export function PinnedImagePanel() {
         </button>
       )}
     </div>
-  )
-}
-
-function Lightbox({ image, onClose }: { image: PinnedImage; onClose: () => void }) {
-  const [zoom, setZoom] = useState(false)
-  const title = image.caption || image.filename
-  const toggle = () => setZoom(!zoom)
-  return (
-    <Modal title={title} onClose={onClose} bare width="max-w-none" className="mt-0! h-dvh max-h-none! w-screen! rounded-none! border-0!">
-      <div className="flex h-full flex-col">
-        <div className="flex items-center gap-2 border-b px-4 py-2">
-          <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-          <IconButton label={zoom ? 'Fit image' : 'Actual size'} onClick={toggle}>
-            {zoom ? <ZoomOut size={17} /> : <ZoomIn size={17} />}
-          </IconButton>
-          <IconButton label="Close" onClick={onClose}><X size={18} /></IconButton>
-        </div>
-        <div className="flex min-h-0 flex-1 overflow-auto bg-sidebar">
-          <img
-            alt={title}
-            src={image.url}
-            className={cx('m-auto shrink-0', zoom ? 'max-w-none cursor-zoom-out' : 'max-h-full cursor-zoom-in object-contain')}
-            onClick={toggle}
-          />
-        </div>
-      </div>
-    </Modal>
   )
 }

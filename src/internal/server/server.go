@@ -21,6 +21,7 @@ func New(pool *pgxpool.Pool, cfg config.Config) http.Handler {
 	// Health & Settings
 	mux.HandleFunc("GET /api/health", h.Health)
 	mux.HandleFunc("GET /api/settings", h.GetSettings)
+	mux.HandleFunc("PUT /api/settings", h.UpdateSettings)
 	mux.HandleFunc("PATCH /api/settings", h.UpdateSettings)
 
 	// Auth & Users

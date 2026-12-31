@@ -1,25 +1,37 @@
 import { useCallback, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useApp } from '@/context/AppContext'
 import { openInNewTab } from '@/lib/utils'
 
-/**
- * Click handling for links in page content: wiki links stay in the app, everything else opens in a
- * new tab. While editing, a plain click only places the cursor and Ctrl/Cmd+click follows the link.
- */
 export function useContentLinks(editing: boolean) {
+  const { settings } = useApp()
   const navigate = useNavigate()
   return useCallback(
     (e: MouseEvent) => {
       const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('.ProseMirror a[href]')
       if (!link || e.defaultPrevented || e.button !== 0) return
-      const modified = e.ctrlKey || e.metaKey
+      const modified = e.ctrlKey || e.metaKey || e.shiftKey
       if (editing && !modified) return e.preventDefault()
       const url = new URL(link.href, location.href)
       e.preventDefault()
-      const inWiki = url.origin === location.origin && !url.pathname.startsWith('/api/')
-      if (inWiki && !modified && !e.shiftKey) navigate(url.pathname + url.search + url.hash)
-      else openInNewTab(url.href)
+      if (modified || !['http:', 'https:'].includes(url.protocol)) return openInNewTab(url.href)
+
+      if (url.origin === location.origin) {
+        if (url.pathname.startsWith('/api/')) return openInNewTab(url.href)
+        const samePageAnchor = url.hash && url.pathname === location.pathname && url.search === location.search
+        if (samePageAnchor) {
+          window.location.assign(url.href)
+        } else if (settings.openInternalLinksInNewTab) {
+          openInNewTab(url.href)
+        } else {
+          navigate(url.pathname + url.search + url.hash)
+        }
+      } else if (settings.openExternalLinksInNewTab) {
+        openInNewTab(url.href)
+      } else {
+        window.location.assign(url.href)
+      }
     },
-    [editing, navigate],
+    [editing, navigate, settings],
   )
 }

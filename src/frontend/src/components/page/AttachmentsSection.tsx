@@ -4,6 +4,7 @@ import { api } from '@/lib/api'
 import type { Attachment, Page } from '@/lib/types'
 import { formatBytes, fullDate, relativeTime } from '@/lib/utils'
 import { Button, IconButton } from '../ui/Button'
+import { ImageLightbox } from '../ui/ImageLightbox'
 import { useFeedback } from '../ui/Feedback'
 
 function iconFor(a: Attachment): LucideIcon {
@@ -23,9 +24,11 @@ interface Props {
 export function AttachmentsSection({ page, onChange, onInsert }: Props) {
   const { confirm, toast, toastError } = useFeedback()
   const [busy, setBusy] = useState(false)
+  const [viewing, setViewing] = useState<number | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = page.attachments ?? []
   if (list.length === 0 && !page.canEdit) return null
+  const images = list.filter((a) => a.isImage)
 
   const upload = async (files: File[]) => {
     setBusy(true)
@@ -90,9 +93,19 @@ export function AttachmentsSection({ page, onChange, onInsert }: Props) {
               <li key={a.id} className="flex items-center gap-3 py-2">
                 <Icon size={16} className="shrink-0 text-faint" />
                 <div className="min-w-0 flex-1">
-                  <a href={a.url} target="_blank" rel="noopener noreferrer" className="block truncate hover:text-accent hover:underline">
-                    {a.filename}
-                  </a>
+                  {a.isImage ? (
+                    <button
+                      type="button"
+                      onClick={() => setViewing(images.indexOf(a))}
+                      className="block max-w-full truncate text-left hover:text-accent hover:underline"
+                    >
+                      {a.filename}
+                    </button>
+                  ) : (
+                    <a href={a.url} target="_blank" rel="noopener noreferrer" className="block truncate hover:text-accent hover:underline">
+                      {a.filename}
+                    </a>
+                  )}
                   <p className="text-xs text-muted" title={fullDate(a.createdAt)}>
                     {formatBytes(a.sizeBytes)} · {relativeTime(a.createdAt)}
                     {a.uploadedByName && ` · ${a.uploadedByName}`}
@@ -121,6 +134,13 @@ export function AttachmentsSection({ page, onChange, onInsert }: Props) {
             )
           })}
         </ul>
+      )}
+      {viewing !== null && (
+        <ImageLightbox
+          items={images.map((a) => ({ src: a.url, title: a.filename, filename: a.filename }))}
+          initialIndex={viewing}
+          onClose={() => setViewing(null)}
+        />
       )}
     </section>
   )

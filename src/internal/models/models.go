@@ -20,12 +20,14 @@ func (u *User) IsAdmin() bool {
 }
 
 type AppSettings struct {
-	SiteTitle              string `json:"siteTitle"`
-	AllowAnonymousRead     bool   `json:"allowAnonymousRead"`
-	DefaultVisibility      string `json:"defaultVisibility"` // "public" | "authenticated" | "private"
-	PasswordMinLength      int    `json:"passwordMinLength"`
-	PasswordRequireSpecial bool   `json:"passwordRequireSpecial"`
-	TrashRetentionDays     int    `json:"trashRetentionDays"` // 0 keeps deleted pages forever
+	SiteTitle                 string `json:"siteTitle"`
+	AllowAnonymousRead        bool   `json:"allowAnonymousRead"`
+	DefaultVisibility         string `json:"defaultVisibility"` // "public" | "authenticated" | "private"
+	PasswordMinLength         int    `json:"passwordMinLength"`
+	PasswordRequireSpecial    bool   `json:"passwordRequireSpecial"`
+	OpenInternalLinksInNewTab bool   `json:"openInternalLinksInNewTab"`
+	OpenExternalLinksInNewTab bool   `json:"openExternalLinksInNewTab"`
+	TrashRetentionDays        int    `json:"trashRetentionDays"` // 0 keeps deleted pages forever
 }
 
 type Space struct {

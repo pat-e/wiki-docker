@@ -89,7 +89,7 @@ export function PageEditor(props: Props) {
       </div>
       <div className={column}>
         <h1 className="mb-6 text-[2rem] leading-tight font-semibold tracking-[-0.02em] [overflow-wrap:anywhere]">{page.title}</h1>
-        <PageViewer pageId={page.id} content={page.contentJson} />
+        <PageViewer pageId={page.id} content={page.contentJson} attachments={page.attachments} />
       </div>
     </article>
   )

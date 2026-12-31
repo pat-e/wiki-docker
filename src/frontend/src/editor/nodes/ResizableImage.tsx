@@ -1,26 +1,63 @@
 import Image from '@tiptap/extension-image'
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from '@tiptap/react'
 import { Trash2 } from 'lucide-react'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { IconButton } from '@/components/ui/Button'
 import { cx } from '@/lib/utils'
+import { useOpenImage } from '../ImageLightboxContext'
 
-const PRESETS = ['25%', '50%', '75%', '100%']
+/** Shares of the image's own size. 100% is stored as no width at all. */
+const PRESETS = [25, 50, 75, 100, 150]
 const MIN_WIDTH = 60
+/** Dragging this close to the original size snaps to it. */
+const SNAP = 6
 
 function parseWidth(raw: string | null | undefined): string | null {
   const value = raw?.trim()
-  if (!value) return null
+  // "100%" was once saved for the 100% preset and stretched images to the editor width.
+  if (!value || value === '100%') return null
   if (/^\d+(\.\d+)?$/.test(value)) return `${value}px`
   return /^\d+(\.\d+)?(px|%)$/.test(value) ? value : null
 }
 
-function ImageView({ node, editor, selected, updateAttributes, deleteNode }: NodeViewProps) {
+function ImageView({ node, editor, selected, getPos, updateAttributes, deleteNode }: NodeViewProps) {
   const { src, alt, title } = node.attrs as { src: string; alt: string | null; title: string | null }
   const width = parseWidth(node.attrs.width)
   const [dragWidth, setDragWidth] = useState<number | null>(null)
   const frame = useRef<HTMLSpanElement>(null)
+  const imgRef = useRef<HTMLImageElement>(null)
   const active = editor.isEditable && selected
+  const openImage = useOpenImage()
+  const [loaded, setLoaded] = useState<{ src: string; width: number } | null>(null)
+  const naturalWidth = loaded?.src === src ? loaded.width : 0
+  const [containerWidth, setContainerWidth] = useState(0)
+
+  const measure = () => {
+    const el = imgRef.current
+    if (el?.complete && el.naturalWidth > 0) setLoaded({ src, width: el.naturalWidth })
+  }
+  // A cached image can be complete before React listens for its load event.
+  useEffect(measure, [src])
+
+  useLayoutEffect(() => {
+    const parent = frame.current?.parentElement
+    if (!active || !parent) return
+    setContainerWidth(parent.clientWidth)
+    const observer = new ResizeObserver(() => setContainerWidth(parent.clientWidth))
+    observer.observe(parent)
+    return () => observer.disconnect()
+  }, [active])
+
+  /** Pixel width of a preset. Images wider than the editor scale from the editor width, so each step shows. */
+  const presetWidth = (percent: number) => {
+    const container = containerWidth || frame.current?.parentElement?.clientWidth || naturalWidth
+    // Enlarging goes from the image's own size, up to the editor width.
+    if (percent > 100) return Math.min(container, Math.round((naturalWidth * percent) / 100))
+    const base = naturalWidth > 0 ? Math.min(naturalWidth, container) : container
+    return Math.max(MIN_WIDTH, Math.round((base * percent) / 100))
+  }
+  const pixels = width?.endsWith('px') ? parseFloat(width) : null
+  const near = (target: number) => pixels !== null && Math.abs(pixels - target) <= 2
 
   const startResize = (e: PointerEvent<HTMLSpanElement>) => {
     e.preventDefault()
@@ -41,7 +78,9 @@ function ImageView({ node, editor, selected, updateAttributes, deleteNode }: Nod
       handle.removeEventListener('pointerup', end)
       handle.removeEventListener('pointercancel', end)
       setDragWidth(null)
-      if (next !== startWidth) updateAttributes({ width: next >= max ? '100%' : `${next}px` })
+      if (next === startWidth) return
+      const original = naturalWidth > 0 && naturalWidth <= max && Math.abs(next - naturalWidth) <= SNAP
+      updateAttributes({ width: original ? null : `${next}px` })
     }
     handle.addEventListener('pointermove', move)
     handle.addEventListener('pointerup', end)
@@ -50,6 +89,8 @@ function ImageView({ node, editor, selected, updateAttributes, deleteNode }: Nod
 
   const img = (
     <img
+      ref={imgRef}
+      onLoad={measure}
       src={src}
       alt={alt ?? ''}
       title={title ?? undefined}
@@ -66,12 +107,20 @@ function ImageView({ node, editor, selected, updateAttributes, deleteNode }: Nod
         className="relative inline-block max-w-full align-top"
         style={{ width: dragWidth ? `${dragWidth}px` : (width ?? undefined) }}
       >
-        {editor.isEditable ? (
+        {editor.isEditable || !openImage ? (
           img
         ) : (
-          <a href={src} target="_blank" rel="noopener noreferrer" title="Open full size" className="block cursor-zoom-in!">
+          <button
+            type="button"
+            aria-label={alt ? `View image: ${alt}` : 'View image'}
+            onClick={() => {
+              const pos = getPos()
+              if (pos !== undefined) openImage(pos)
+            }}
+            className="block max-w-full cursor-zoom-in!"
+          >
             {img}
-          </a>
+          </button>
         )}
         {active && (
           <>
@@ -84,21 +133,39 @@ function ImageView({ node, editor, selected, updateAttributes, deleteNode }: Nod
             >
               <span className="h-12 w-1.5 rounded-full border border-white bg-accent-solid shadow" />
             </span>
-            <span className="absolute top-2 left-2 z-10 flex w-max items-center gap-0.5 rounded-lg border bg-raised p-1 text-[13px] leading-normal shadow-pop">
-              {PRESETS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  aria-pressed={width === p}
-                  onClick={() => updateAttributes({ width: p })}
-                  className={cx(
-                    'h-7 rounded-md px-1.5',
-                    width === p ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-sunken hover:text-ink',
-                  )}
-                >
-                  {p}
-                </button>
-              ))}
+            <span className="absolute top-2 left-2 z-10 flex w-max max-w-[calc(100vw-3rem)] flex-wrap items-center gap-0.5 rounded-lg border bg-raised p-1 text-[13px] leading-normal shadow-pop">
+              {PRESETS.map((p) => {
+                const original = p === 100
+                const enlarge = p > 100
+                const fullWidth = containerWidth > 0 && naturalWidth >= containerWidth - 2
+                const disabled = enlarge && (naturalWidth === 0 || fullWidth)
+                const size = original ? naturalWidth : naturalWidth && presetWidth(p)
+                const pressed = original
+                  ? width === null || (naturalWidth > 0 && near(naturalWidth))
+                  : enlarge
+                    ? !disabled && width !== null && !near(naturalWidth) && near(size)
+                    : width === `${p}%` || near(presetWidth(p))
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={pressed}
+                    title={
+                      enlarge && naturalWidth > 0 && fullWidth
+                        ? 'Already at full page width'
+                        : `${original ? 'Original size' : `${p}%`}${size ? ` (${size} px)` : ''}`
+                    }
+                    disabled={disabled}
+                    onClick={() => updateAttributes({ width: original ? null : `${presetWidth(p)}px` })}
+                    className={cx(
+                      'h-7 rounded-md px-1.5 disabled:cursor-default disabled:opacity-35 disabled:hover:bg-transparent',
+                      pressed ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-sunken hover:text-ink',
+                    )}
+                  >
+                    {p}%
+                  </button>
+                )
+              })}
               <input
                 aria-label="Image description (alt text)"
                 placeholder="Describe image"

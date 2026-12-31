@@ -43,12 +43,14 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		SiteTitle              *string `json:"siteTitle"`
-		AllowAnonymousRead     *bool   `json:"allowAnonymousRead"`
-		DefaultVisibility      *string `json:"defaultVisibility"`
-		PasswordMinLength      *int    `json:"passwordMinLength"`
-		PasswordRequireSpecial *bool   `json:"passwordRequireSpecial"`
-		TrashRetentionDays     *int    `json:"trashRetentionDays"`
+		SiteTitle                 *string `json:"siteTitle"`
+		AllowAnonymousRead        *bool   `json:"allowAnonymousRead"`
+		DefaultVisibility         *string `json:"defaultVisibility"`
+		PasswordMinLength         *int    `json:"passwordMinLength"`
+		PasswordRequireSpecial    *bool   `json:"passwordRequireSpecial"`
+		OpenInternalLinksInNewTab *bool   `json:"openInternalLinksInNewTab"`
+		OpenExternalLinksInNewTab *bool   `json:"openExternalLinksInNewTab"`
+		TrashRetentionDays        *int    `json:"trashRetentionDays"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeDecodeError(w, err)
@@ -116,6 +118,18 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := upsert("trash_retention_days", strconv.Itoa(*req.TrashRetentionDays)); err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to save recycle bin retention")
+			return
+		}
+	}
+	if req.OpenInternalLinksInNewTab != nil {
+		if err := upsert("open_internal_links_in_new_tab", strconv.FormatBool(*req.OpenInternalLinksInNewTab)); err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to save internal link setting")
+			return
+		}
+	}
+	if req.OpenExternalLinksInNewTab != nil {
+		if err := upsert("open_external_links_in_new_tab", strconv.FormatBool(*req.OpenExternalLinksInNewTab)); err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to save external link setting")
 			return
 		}
 	}

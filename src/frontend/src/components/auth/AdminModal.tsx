@@ -131,6 +131,27 @@ function GeneralTab() {
             : 'Pages stay in the recycle bin until someone deletes them permanently.'}
         </p>
       </div>
+      <fieldset className="border-t pt-5">
+        <legend className="float-left mb-4 w-full font-semibold">Links</legend>
+        <div className="clear-both grid gap-4 sm:grid-cols-2">
+          {([
+            ['openInternalLinksInNewTab', 'Internal page links'],
+            ['openExternalLinksInNewTab', 'External links'],
+          ] as const).map(([key, label]) => (
+            <label key={key}>
+              <span className="mb-1 block font-medium">{label}</span>
+              <select
+                className="field"
+                value={String(draft[key])}
+                onChange={(e) => update({ [key]: e.target.value === 'true' })}
+              >
+                <option value="false">Same tab</option>
+                <option value="true">New tab</option>
+              </select>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <fieldset className="space-y-4 border-t pt-5">
         <legend className="float-left mb-4 w-full font-semibold">Password rules</legend>
         <div className="clear-both flex items-center justify-between gap-4">

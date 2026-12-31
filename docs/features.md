@@ -4,10 +4,10 @@
 
 - **Context-aware sidebar:**
   - On **Home** (and Recycle bin), the left sidebar shows **My work** (`Recently visited`, `Recently worked on`, `Saved for later`) and **Spaces** (all accessible spaces plus `+` to create a new space).
-  - Inside a **Space**, the sidebar switches to the active space header (with quick space switcher & settings) and dedicates the full sidebar height to the nested **Page Tree**.
+  - Inside a **Space**, the sidebar switches to the active space header (with quick space switcher & settings) and dedicates the full sidebar height to the nested **Page Tree**. The Space overview itself lists clean top-level pages only.
 - **Resizable sidebar:** Drag the right edge of the sidebar to resize (`200px`–`520px`), or double-click the handle to reset to `280px`.
 - **Sorting & nesting:** Spaces sort pages **Alphabetically (A–Z)** by default, or switch to **Manual** mode to drag-and-drop pages to reorder siblings or nest subpages.
-- **Auto-expanding tree:** Opening a page automatically reveals it and expands **1 level** underneath by default (configurable between **Expand 1 level** and **Expand all** in **Your account**).
+- **Active-branch tree expansion:** Entering a Space overview starts cleanly collapsed; opening a page expands only the active branch (default **1 level** underneath, or **Expand all** in **Your account**) and collapses unrelated branches automatically.
 - **Desktop-first layout:** Full-width, left-aligned pages by default, with a per-browser **Page width** toggle (**Full width** / **Compact centered**) and **Light / Dark / System** theme switcher.
 
 ## Home Dashboard & Configurable Widgets
@@ -26,10 +26,11 @@ Built on **TipTap**, designed for fast daily note-taking without raw Markdown fr
 - Type **`/`** or **`{`** anywhere in the editor to open the inline command menu:
   - `{children}` / `/children` — Auto-updating **Subpages** block that stays in sync whenever child pages are added, renamed, or moved.
   - `{code}` / `/code` — Syntax-highlighted code block with language selector and 1-click **Copy** button.
+  - `{link}` / `/link` — Keyboard-navigable link & page picker (`↑`/`↓`/`Enter`) that inserts permanent `/p/<id>` links so renaming or moving pages never breaks links (dragging a page from the sidebar into the editor inserts a `/p/<id>` link too).
   - `{info}`, `{tip}`, `{warning}`, `{danger}` — Callout boxes.
   - Tables, headings, bullet/numbered/task lists, horizontal rules, images, and file attachments.
-- **Clean HTML paste:** Selectively copy-paste pages from older wikis (like Confluence) without carrying over broken styling.
-- **Attachments on disk:** Paste screenshots or drag-and-drop files directly into the editor. Images include inline resize handles. Files are saved to `/data/uploads/` (never as binary blobs in PostgreSQL), and the Attachments footer hides automatically in View mode when a page has no files.
+- **Clean Confluence paste:** Copy-pasting pages from Confluence (Server/DC view & edit mode, or Cloud) automatically converts Confluence code blocks and info/tip/note/warning callouts into native wiki blocks, strips line-number gutters, detects languages, and normalizes non-breaking spaces.
+- **Attachments & in-page image viewer:** Paste screenshots or drag-and-drop files directly into the editor. Images include edge-drag resize handles and natural-size presets (`25%`, `50%`, `75%`, `100%` original 1:1, `150%`). Clicking any inline image, image attachment, or pinned Home image opens a full-screen dark overlay lightbox with `−` / `+` / `100%` / `Fit` controls, mouse-wheel zoom, drag-to-pan, gallery navigation (`←`/`→`), and direct download. Files are saved to `/data/uploads/` (never as binary blobs in PostgreSQL), and the Attachments footer hides automatically in View mode when a page has no files.
 
 ## Real-Time Collaborative Editing
 
@@ -51,6 +52,7 @@ Every page has explicit visibility controls in its header and editor:
 
 - **Optional email:** Email is optional and purely informational (omitted from first-run setup).
 - **Adjustable password policy:** Designed for home/LAN convenience by default (minimum length `1`, so simple passwords like `1234` work). Admins can raise the minimum length (up to 72 bytes) and toggle a special-character requirement in **Wiki Settings** if exposing the wiki publicly.
+- **Configurable link behavior:** Admins can choose in **Wiki Settings** whether **internal page links** (default: **Same tab**) and **external links** (default: **New tab**) open in the same tab or a new tab (`Ctrl+click` / middle-click always opens a new tab).
 
 ## Version History, Recycle Bin & Exports
 

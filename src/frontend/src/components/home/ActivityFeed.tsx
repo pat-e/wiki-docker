@@ -157,18 +157,26 @@ function PageList({ tab, title, pages, error, onUnsave, toggleHistory }: PageLis
         ) : pages.length === 0 ? (
           <p className="px-2 py-2 text-muted">{empty}</p>
         ) : (
-          <div className="space-y-5">
+          // One set of column tracks for the header and every group; the rows inside use them as subgrids.
+          <div
+            className={cx(
+              'grid gap-y-5',
+              onUnsave
+                ? 'grid-cols-[minmax(0,1fr)_max-content_max-content_1.875rem] @max-[380px]:grid-cols-[minmax(0,1fr)_max-content_1.875rem]'
+                : 'grid-cols-[minmax(0,1fr)_max-content_max-content] @max-[380px]:grid-cols-[minmax(0,1fr)_max-content]',
+            )}
+          >
             {!!rows.length && (
-              <div className={cx('flex items-center gap-2.5 border-b px-2 pb-2 text-xs font-medium text-muted @max-lg:hidden', onUnsave && 'mr-[30px]')}>
-                <span className="flex-1">Page</span>
-                <span className="w-1/4">Space</span>
-                <span className="w-24 text-right">{column}</span>
+              <div className="col-span-full grid grid-cols-subgrid border-b pb-2 text-xs font-medium whitespace-nowrap text-muted @max-[380px]:hidden">
+                <span className="px-2">Page</span>
+                <span className="px-2">Space</span>
+                <span className="px-2 text-right">{column}</span>
               </div>
             )}
             {groupByTime(rows, time).map((group) => (
-              <section key={group.label}>
-                <h3 className="mb-1 px-2 text-xs font-semibold text-muted">{group.label}</h3>
-                <ul>
+              <section key={group.label} className="col-span-full grid grid-cols-subgrid">
+                <h3 className="col-span-full mb-1 px-2 text-xs font-semibold text-muted">{group.label}</h3>
+                <ul className="col-span-full grid grid-cols-subgrid">
                   {group.items.map((p) => (
                     <PageRow
                       key={p.id}
@@ -182,7 +190,7 @@ function PageList({ tab, title, pages, error, onUnsave, toggleHistory }: PageLis
               </section>
             ))}
             {limited && (
-              <Button size="sm" variant="ghost" onClick={() => setExpanded(true)}>
+              <Button size="sm" variant="ghost" className="col-span-full justify-self-start" onClick={() => setExpanded(true)}>
                 Show {pages.length - SHOWN} more
               </Button>
             )}
@@ -226,18 +234,21 @@ function FilterInput({ value, onChange }: { value: string; onChange: (v: string)
 
 function PageRow({ page, verb, at, onUnsave }: { page: PageSummary; verb: string; at?: string; onUnsave?: () => void }) {
   return (
-    <li className="group flex h-8 items-center rounded-md hover:bg-sunken">
+    <li className="group col-span-full grid h-8 grid-cols-subgrid items-center rounded-md hover:bg-sunken">
       <Link
         to={page.spaceSlug ? pageHref(page.spaceSlug, page.slug) : permalink(page.id)}
-        className="flex h-full min-w-0 flex-1 items-center gap-2.5 rounded-md px-2"
+        className={cx('grid h-full grid-cols-subgrid items-center rounded-md', onUnsave ? 'col-[1/-2]' : 'col-span-full')}
       >
-        <FileText size={15} className="shrink-0 text-faint" />
-        <span className="min-w-0 flex-1 truncate font-medium group-hover:text-accent">{page.title}</span>
-        <span className="w-1/4 shrink-0 truncate text-[13px] text-muted @max-lg:hidden">{page.spaceName}</span>
+        <span className="flex min-w-0 items-center gap-2.5 px-2">
+          <FileText size={15} className="shrink-0 text-faint" />
+          <span className="min-w-0 truncate font-medium group-hover:text-accent">{page.title}</span>
+        </span>
+        {/* The maximum only guards the title column against an absurdly long space name. */}
+        <span className="max-w-44 truncate px-2 text-[13px] text-muted @max-[380px]:hidden">{page.spaceName}</span>
         <time
           dateTime={at}
           title={`${verb} ${fullDate(at)}${verb === 'Updated' && page.updatedByName ? ` by ${page.updatedByName}` : ''}`}
-          className="w-24 shrink-0 text-right text-[13px] text-faint @max-lg:w-auto"
+          className="px-2 text-right text-[13px] whitespace-nowrap text-faint"
         >
           {relativeTime(at)}
         </time>
@@ -248,7 +259,7 @@ function PageRow({ page, verb, at, onUnsave }: { page: PageSummary; verb: string
           size="sm"
           onClick={onUnsave}
           // Touch screens can't hover, so there it always shows.
-          className="mr-0.5 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+          className="group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
         >
           <BookmarkX size={15} />
         </IconButton>

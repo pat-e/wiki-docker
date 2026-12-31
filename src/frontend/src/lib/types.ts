@@ -25,6 +25,8 @@ export interface AppSettings {
   passwordMinLength: number
   passwordRequireSpecial: boolean
   /** Days until deleted pages are purged; 0 keeps them forever. */
+  openInternalLinksInNewTab: boolean
+  openExternalLinksInNewTab: boolean
   trashRetentionDays: number
 }
 

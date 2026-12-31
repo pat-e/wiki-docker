@@ -59,12 +59,14 @@ func writeDecodeError(w http.ResponseWriter, err error) {
 
 func (h *Handler) LoadSettings(ctx context.Context) (models.AppSettings, error) {
 	s := models.AppSettings{
-		SiteTitle:              "Wiki",
-		AllowAnonymousRead:     true,
-		DefaultVisibility:      "authenticated",
-		PasswordMinLength:      1,
-		PasswordRequireSpecial: false,
-		TrashRetentionDays:     0,
+		SiteTitle:                 "Wiki",
+		AllowAnonymousRead:        true,
+		DefaultVisibility:         "authenticated",
+		PasswordMinLength:         1,
+		PasswordRequireSpecial:    false,
+		OpenInternalLinksInNewTab: false,
+		OpenExternalLinksInNewTab: true,
+		TrashRetentionDays:        0,
 	}
 	rows, err := h.DB.Query(ctx, `SELECT key, value FROM app_settings`)
 	if err != nil {
@@ -94,6 +96,10 @@ func (h *Handler) LoadSettings(ctx context.Context) (models.AppSettings, error) 
 			}
 		case "password_require_special":
 			s.PasswordRequireSpecial = v == "true" || v == "1"
+		case "open_internal_links_in_new_tab":
+			s.OpenInternalLinksInNewTab = v == "true" || v == "1"
+		case "open_external_links_in_new_tab":
+			s.OpenExternalLinksInNewTab = v == "true" || v == "1"
 		case "trash_retention_days":
 			// Anything unusable means "keep forever"; it must never cause a page to be purged.
 			if n, err := strconv.Atoi(v); err == nil && isValidTrashRetention(n) {

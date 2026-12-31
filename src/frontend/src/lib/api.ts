@@ -120,7 +120,7 @@ export const api = {
     request<{ user: User }>('PATCH', `/users/${id}`, b).then((r) => r.user),
   deleteUser: (id: string) => request<{ ok: boolean }>('DELETE', `/users/${id}`),
   updateSettings: (b: Partial<AppSettings>) =>
-    request<{ settings: AppSettings }>('PATCH', '/settings', b).then((r) => r.settings),
+    request<{ settings: AppSettings }>('PUT', '/settings', b).then((r) => r.settings),
 
   // Spaces
   spaces: () => request<{ spaces: Space[] }>('GET', '/spaces').then((r) => r.spaces),

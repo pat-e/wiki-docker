@@ -5,6 +5,8 @@ import { cx } from '@/lib/utils'
 interface PopoverProps {
   anchor: RefObject<HTMLElement | null>
   onClose: () => void
+  /** Where focus goes after Escape, instead of back to the anchor. */
+  onEscape?: () => void
   children: ReactNode
   align?: 'start' | 'end'
   className?: string
@@ -13,11 +15,13 @@ interface PopoverProps {
 }
 
 /** Floating panel anchored to an element, clamped to the viewport and rendered outside scroll containers. */
-export function Popover({ anchor, onClose, children, align = 'start', className, role, label }: PopoverProps) {
+export function Popover({ anchor, onClose, onEscape, children, align = 'start', className, role, label }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const close = useRef(onClose)
   close.current = onClose
+  const escape = useRef(onEscape)
+  escape.current = onEscape
 
   useLayoutEffect(() => {
     const place = () => {
@@ -49,7 +53,8 @@ export function Popover({ anchor, onClose, children, align = 'start', className,
       e.preventDefault()
       e.stopPropagation()
       close.current()
-      anchor.current?.focus()
+      if (escape.current) escape.current()
+      else anchor.current?.focus()
     }
     document.addEventListener('pointerdown', onDown, true)
     document.addEventListener('keydown', onKey, true)
@@ -64,7 +69,7 @@ export function Popover({ anchor, onClose, children, align = 'start', className,
       ref={ref}
       role={role}
       aria-label={label}
-      style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? 'visible' : 'hidden' }}
+      style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, opacity: pos ? undefined : 0 }}
       className={cx('fixed z-50 max-w-[calc(100vw-1rem)] rounded-lg border bg-raised shadow-pop', className)}
     >
       {children}

@@ -483,6 +483,21 @@ func TestTrashPermissions(t *testing.T) {
 	ann.want(200, "GET", "/pages/"+private, nil)
 }
 
+func TestLinkSettings(t *testing.T) {
+	a := newTestWiki(t).admin
+	check := func(response object, internal, external bool) {
+		t.Helper()
+		s := response["settings"].(object)
+		if s["openInternalLinksInNewTab"] != internal || s["openExternalLinksInNewTab"] != external {
+			t.Fatalf("want internal=%t external=%t, got %v", internal, external, s)
+		}
+	}
+	check(a.ok("GET", "/settings", nil), false, true)
+	check(a.ok("PUT", "/settings", object{"openInternalLinksInNewTab": true, "openExternalLinksInNewTab": false}), true, false)
+	check(a.ok("GET", "/settings", nil), true, false)
+	check(a.ok("PUT", "/settings", object{"openInternalLinksInNewTab": false}), false, false)
+}
+
 func TestRetentionSetting(t *testing.T) {
 	tw := newTestWiki(t)
 	a := tw.admin

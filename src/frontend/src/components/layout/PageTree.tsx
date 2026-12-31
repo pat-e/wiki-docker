@@ -6,7 +6,7 @@ import { useWiki } from '@/context/WikiContext'
 import { api, type MovePageBody } from '@/lib/api'
 import { useTreeExpand } from '@/lib/treeExpand'
 import type { PageTreeNode, Space } from '@/lib/types'
-import { ancestorIds, cx, findNode, flattenTree, pageHref, permalink, readStorage, writeStorage } from '@/lib/utils'
+import { ancestorIds, cx, findNode, flattenTree, pageHref, permalink } from '@/lib/utils'
 import { VisibilityGlyph } from '../ui/Bits'
 import { useFeedback } from '../ui/Feedback'
 
@@ -16,7 +16,6 @@ interface DropTarget {
   pos: DropPos
 }
 
-const EXPANDED = 'wiki-expanded'
 const EXPAND_DELAY = 650
 
 function escapeHtml(s: string) {
@@ -38,7 +37,7 @@ export function PageTree({ space, tree }: { space: Space; tree: PageTreeNode[] }
   const { refresh, openDialog } = useWiki()
   const { toast, toastError } = useFeedback()
   const activeSlug = useMatch('/s/:spaceSlug/:pageSlug')?.params
-  const [expanded, setExpanded] = useState(() => new Set(readStorage<string[]>(EXPANDED, [])))
+  const [expanded, setExpanded] = useState(() => new Set<string>())
   const [dragging, setDragging] = useState<PageTreeNode | null>(null)
   const [drop, setDrop] = useState<DropTarget | 'root' | null>(null)
   const hoverTimer = useRef<{ id: string; timer: number } | null>(null)
@@ -47,31 +46,35 @@ export function PageTree({ space, tree }: { space: Space; tree: PageTreeNode[] }
     setExpanded((prev) => {
       const next = new Set(prev)
       fn(next)
-      writeStorage(EXPANDED, [...next].slice(-2000))
       return next
     })
 
-  // Reveal the open page and what is below it, but let the reader collapse either again afterwards: this runs
-  // once per page, position in the tree and preference, not whenever the tree is reloaded.
+  // Only the branch of the open page is expanded, and nothing without one. The reader's own toggles stay until
+  // another page (or the space overview) is opened, so reloading the tree must not undo them.
   const active = activeSlug?.spaceSlug === space.slug ? activeSlug.pageSlug : undefined
   const expandMode = useTreeExpand()
-  const revealed = useRef('')
+  const revealed = useRef({ page: '', position: '' })
   useEffect(() => {
     if (!active) {
-      revealed.current = ''
+      if (!revealed.current.page) return
+      revealed.current = { page: '', position: '' }
+      setExpanded(new Set())
       return
     }
     const node = flattenTree(tree).find((n) => n.node.slug === active)?.node
     // Not in the tree yet: a new or renamed page whose tree is still on its way.
     if (!node) return
     const parents = ancestorIds(tree, node.id)
+    const page = `${expandMode}/${node.id}`
     // Includes whether there are subpages, so a page that gets its first one is revealed again.
-    const key = [expandMode, ...parents, node.id, node.children.length > 0].join('/')
-    if (revealed.current === key) return
-    revealed.current = key
+    const position = [...parents, node.children.length > 0].join('/')
+    const samePage = revealed.current.page === page
+    if (samePage && revealed.current.position === position) return
+    revealed.current = { page, position }
     const below = expandMode === 'all' ? flattenTree(node.children).map((n) => n.node) : []
     const open = [node, ...below].filter((n) => n.children.length > 0).map((n) => n.id)
-    update((s) => [...parents, ...open].forEach((id) => s.add(id)))
+    // The same page in a new position adds to what is open; another page replaces it.
+    setExpanded((prev) => new Set([...(samePage ? prev : []), ...parents, ...open]))
   }, [active, tree, expandMode])
 
   const clearHover = () => {

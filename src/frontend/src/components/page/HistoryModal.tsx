@@ -110,7 +110,7 @@ export function HistoryModal({ page, onClose, onRestored }: Props) {
             {detail?.contentJson && (
               <>
                 <h3 className="mb-5 text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">{detail.title}</h3>
-                <PageViewer key={detail.id} pageId={page.id} content={detail.contentJson} />
+                <PageViewer key={detail.id} pageId={page.id} content={detail.contentJson} attachments={page.attachments} />
               </>
             )}
           </div>

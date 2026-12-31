@@ -5,7 +5,7 @@ import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { usePageColumn } from '@/lib/pageWidth'
 import type { PageTreeNode } from '@/lib/types'
-import { cx, relativeTime } from '@/lib/utils'
+import { relativeTime } from '@/lib/utils'
 import { NotFound } from '../page/PageProblem'
 import { EmptyState, Skeleton, VisibilityGlyph } from '../ui/Bits'
 import { Button } from '../ui/Button'
@@ -77,18 +77,18 @@ export function SpaceView() {
   )
 }
 
-function PageRows({ nodes, depth = 0 }: { nodes: PageTreeNode[]; depth?: number }) {
+/** Top-level pages only; the sidebar tree leads further down. */
+function PageRows({ nodes }: { nodes: PageTreeNode[] }) {
   const { hrefFor } = useWiki()
   return (
-    <ul className={cx(depth > 0 && 'ml-3 border-l pl-3')}>
+    <ul>
       {nodes.map((n) => (
         <li key={n.id}>
           <Link to={hrefFor(n)} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-sunken">
-            <span className={cx('min-w-0 truncate', depth === 0 && 'font-medium')}>{n.title}</span>
+            <span className="min-w-0 truncate font-medium">{n.title}</span>
             <VisibilityGlyph value={n.visibility} />
             <span className="ml-auto shrink-0 text-xs text-faint">{relativeTime(n.updatedAt)}</span>
           </Link>
-          {n.children.length > 0 && <PageRows nodes={n.children} depth={depth + 1} />}
         </li>
       ))}
     </ul>

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useApp } from '@/context/AppContext'
 import { useHomeWidget } from '@/lib/homeWidget'
 import { usePageColumn } from '@/lib/pageWidth'
+import { cx } from '@/lib/utils'
 import { ActivityFeed } from './ActivityFeed'
 import { HomeWidgetPanel } from './HomeWidgetPanel'
 
@@ -9,6 +10,7 @@ export function HomeView() {
   const { user, settings } = useApp()
   const widget = useHomeWidget()
   const column = usePageColumn('max-w-5xl')
+  const split = !!user && widget !== 'blank'
 
   useEffect(() => {
     document.title = settings.siteTitle
@@ -22,12 +24,18 @@ export function HomeView() {
           <h1 className="text-2xl font-semibold tracking-tight">{settings.siteTitle}</h1>
           {user && widget === 'blank' && <HomeWidgetPanel widget={widget} />}
         </div>
-        <div className="flex flex-col gap-10 @4xl:flex-row @4xl:items-start @4xl:justify-between @6xl:gap-12">
-          <div className="w-full @4xl:max-w-[780px] min-w-0 @4xl:flex-1">
+        {/* Equal halves around a middle gap that grows with the width, up to 7rem. */}
+        <div
+          className={cx(
+            'grid grid-cols-1 items-start gap-y-10',
+            split && '@4xl:grid-cols-2 @4xl:gap-x-[clamp(2rem,5cqi,7rem)]',
+          )}
+        >
+          <div className="min-w-0">
             <ActivityFeed />
           </div>
-          {user && widget !== 'blank' && (
-            <aside aria-label="Home widget" className="w-full shrink-0 @4xl:w-[clamp(360px,max(37.5%,100%_-_828px),720px)]">
+          {split && (
+            <aside aria-label="Home widget" className="min-w-0">
               <HomeWidgetPanel key={user.id} widget={widget} />
             </aside>
           )}

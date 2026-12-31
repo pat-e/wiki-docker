@@ -172,7 +172,7 @@ export function PageView({ page, onChange }: Props) {
           </span>
         </div>
       </header>
-      <PageViewer key={page.version} pageId={page.id} content={page.contentJson} />
+      <PageViewer key={page.version} pageId={page.id} content={page.contentJson} attachments={page.attachments} />
       {!!page.attachments?.length && <AttachmentsSection page={page} onChange={onChange} />}
       {dialogs}
     </article>

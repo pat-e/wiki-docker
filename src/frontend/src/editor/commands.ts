@@ -7,6 +7,7 @@ import {
   Image,
   Info,
   Lightbulb,
+  Link,
   List,
   ListChecks,
   ListOrdered,
@@ -20,6 +21,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import type { CalloutVariant } from './nodes/Callout'
+import { openLinkPicker } from './LinkButton'
 import { pickFiles } from './uploads'
 
 export interface BlockCommand {
@@ -61,6 +63,18 @@ export const BLOCK_COMMANDS: BlockCommand[] = [
   { id: 'tip', title: 'Tip callout', hint: 'A helpful suggestion', aliases: ['tip', 'callout', 'success'], icon: Lightbulb, run: callout('tip') },
   { id: 'warning', title: 'Warning callout', hint: 'Something to watch out for', aliases: ['warning', 'callout', 'caution'], icon: TriangleAlert, run: callout('warning') },
   { id: 'danger', title: 'Danger callout', hint: 'Risk of damage or data loss', aliases: ['danger', 'callout', 'error', 'critical'], icon: OctagonAlert, run: callout('danger') },
+  {
+    id: 'link',
+    title: 'Link to page or URL',
+    hint: 'Insert a permanent page link or web address',
+    aliases: ['link', 'page', 'pagelink', 'url', 'href'],
+    icon: Link,
+    run: (e, r) => {
+      // No focus() here: it runs a frame later and would pull focus back out of the picker.
+      if (r) e.commands.deleteRange(r)
+      openLinkPicker(e)
+    },
+  },
   {
     id: 'table',
     title: 'Table',
