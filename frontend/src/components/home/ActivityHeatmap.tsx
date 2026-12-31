@@ -131,8 +131,8 @@ function Calendar({ data }: { data: EditActivity }) {
 
   return (
     <div
-      className="relative grid gap-x-px gap-y-0.5 text-[11px] leading-none text-muted @[380px]:gap-x-0.5"
-      style={{ gridTemplateColumns: `1.75rem repeat(${weeks}, minmax(0, 1fr))`, gridTemplateRows: '1rem repeat(7, clamp(6px, 2cqw, 11px))' }}
+      className="relative grid gap-px text-[11px] leading-none text-muted @[540px]:gap-0.5 @[600px]:text-xs"
+      style={{ gridTemplateColumns: `1.75rem repeat(${weeks}, minmax(0, 1fr))`, gridTemplateRows: '1rem repeat(7, auto)' }}
       role="group"
       aria-label="Daily edit counts"
       tabIndex={0}
@@ -155,7 +155,7 @@ function Calendar({ data }: { data: EditActivity }) {
         return (
           <span
             key={iso}
-            className={Number(iso.slice(5, 7)) % 2 === 0 ? '@max-[312px]:hidden' : undefined}
+            className={Number(iso.slice(5, 7)) % 2 === 0 ? '@max-[400px]:hidden' : undefined}
             style={{ gridRow: 1, gridColumn: week(i) + 2 }}
           >
             {month.format(Date.parse(iso))}
@@ -170,7 +170,7 @@ function Calendar({ data }: { data: EditActivity }) {
             key={iso}
             role="img"
             aria-label={describe(iso)}
-            className={cx('rounded-[1px]', shades[level], active === i && 'ring-1 ring-ink')}
+            className={cx('aspect-square w-full rounded-[1px] @[600px]:rounded-xs', shades[level], active === i && 'ring-1 ring-ink')}
             style={{ gridColumn: week(i) + 2, gridRow: ((offset + i) % 7) + 2 }}
             onPointerEnter={() => setActive(i)}
           />

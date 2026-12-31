@@ -7,8 +7,7 @@ import { spaceHref } from '@/lib/utils'
 import { EmptyState, Skeleton } from '../ui/Bits'
 import { Button } from '../ui/Button'
 
-// Sized by the home page's container: side by side while the rail is stacked below the feed, one column inside it.
-const spaceGrid = 'grid grid-cols-1 gap-2 @xl:grid-cols-2 @4xl:grid-cols-1'
+const spaceGrid = 'grid grid-cols-1 gap-2 @xl:grid-cols-2'
 
 export function SpacesPanel() {
   const { user } = useApp()
@@ -16,7 +15,7 @@ export function SpacesPanel() {
   const newSpace = () => openDialog({ type: 'space' })
 
   return (
-    <section aria-labelledby="home-spaces">
+    <section aria-labelledby="home-spaces" className="@container">
       <div className="mb-3 flex h-7 items-center justify-between">
         <h2 id="home-spaces" className="text-base font-semibold">Spaces</h2>
         {user && (

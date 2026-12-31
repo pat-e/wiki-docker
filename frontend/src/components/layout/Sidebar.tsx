@@ -1,8 +1,9 @@
 import { ArrowDownAZ, ChevronsUpDown, GripVertical, House, PanelLeftClose, Plus, Search, Settings2, Trash2 } from 'lucide-react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { api } from '@/lib/api'
+import { currentWork, myWork } from '@/lib/myWork'
 import type { SortMode } from '@/lib/types'
 import { cx, modKey, spaceHref } from '@/lib/utils'
 import { Kbd, Skeleton } from '../ui/Bits'
@@ -15,6 +16,8 @@ const rowClass = 'flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-mute
 
 export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const { user, settings } = useApp()
+  const { pathname, search } = useLocation()
+  const active = pathname === '/' && user ? currentWork(search) : null
   const { spaces, currentSpace, tree, openDialog } = useWiki()
 
   return (
@@ -30,9 +33,9 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
       </div>
 
       <div className="space-y-px px-2 pb-3">
-        <NavLink to="/" end className={({ isActive }) => cx(rowClass, isActive && 'bg-sunken text-ink')}>
+        <Link to="/" className={cx(rowClass, pathname === '/' && !user && 'bg-sunken text-ink')}>
           <House size={15} /> Home
-        </NavLink>
+        </Link>
         <button type="button" className={rowClass} onClick={() => openDialog({ type: 'search' })}>
           <Search size={15} />
           <span className="flex-1 text-left">Search</span>
@@ -44,6 +47,22 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           </NavLink>
         )}
       </div>
+
+      {user && (
+        <nav aria-label="My work" className="space-y-px px-2 pb-3">
+          <h2 className="px-2 pb-1 text-xs font-medium tracking-wide text-faint uppercase">My work</h2>
+          {myWork.map((item) => (
+            <Link
+              key={item.tab}
+              to={`/?tab=${item.tab}`}
+              aria-current={active === item ? 'page' : undefined}
+              className={cx(rowClass, active === item && 'bg-sunken text-ink')}
+            >
+              <item.icon size={15} /> {item.label}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col border-t pt-3">
         <SpaceSwitcher />

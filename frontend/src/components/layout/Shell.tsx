@@ -17,11 +17,11 @@ import { Topbar } from './Topbar'
 export function Shell({ children }: { children: ReactNode }) {
   const { loginOpen } = useApp()
   const { openDialog } = useWiki()
-  const { pathname } = useLocation()
+  const location = useLocation()
   const [collapsed, setCollapsed] = useState(() => readStorage('wiki-sidebar-collapsed', false))
   const [drawer, setDrawer] = useState(false)
 
-  useEffect(() => setDrawer(false), [pathname])
+  useEffect(() => setDrawer(false), [location])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

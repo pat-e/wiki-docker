@@ -1,10 +1,11 @@
 import { BookmarkX, FileText, ListFilter, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { api, errorMessage } from '@/lib/api'
 import { guestRecents } from '@/lib/guestRecents'
+import { currentWork } from '@/lib/myWork'
 import { groupByTime } from '@/lib/timeBuckets'
 import type { PageSummary, RecentData } from '@/lib/types'
 import { cx, fullDate, pageHref, permalink, relativeTime } from '@/lib/utils'
@@ -18,9 +19,7 @@ const SHOWN = 12
 type Tab = keyof RecentData
 
 interface TabInfo {
-  label: string
-  /** For narrow screens. */
-  short: string
+  column: string
   verb: string
   empty: string
   time: (p: PageSummary) => string | undefined
@@ -28,29 +27,25 @@ interface TabInfo {
 
 const TABS: Record<Tab, TabInfo> = {
   recentlyVisited: {
-    label: 'Recently visited',
-    short: 'Visited',
+    column: 'Last visited',
     verb: 'Visited',
     empty: 'Pages you open will be listed here.',
     time: (p) => p.viewedAt,
   },
   recentlyWorkedOn: {
-    label: 'Recently worked on',
-    short: 'Worked on',
+    column: 'Last edited',
     verb: 'Last edited by you',
     empty: 'Pages you create or edit will be listed here.',
     time: (p) => p.workedAt,
   },
   savedForLater: {
-    label: 'Saved for later',
-    short: 'Saved',
+    column: 'Saved',
     verb: 'Saved',
     empty: 'Use the bookmark button on a page to save it for later.',
     time: (p) => p.bookmarkedAt,
   },
   recentlyUpdated: {
-    label: 'Recently updated',
-    short: 'Updated',
+    column: 'Last edited',
     verb: 'Updated',
     empty: 'No pages yet.',
     time: (p) => p.updatedAt,
@@ -64,9 +59,8 @@ export function ActivityFeed() {
   const { toast, toastError } = useFeedback()
   const [recent, setRecent] = useState<RecentData | null>(null)
   const [error, setError] = useState('')
-  const [picked, setPicked] = useState<Tab | null>(null)
-  const [expanded, setExpanded] = useState(false)
-  const [filter, setFilter] = useState('')
+  const work = currentWork(useLocation().search)
+  const [guestHistory, setGuestHistory] = useState(false)
   const [reload, setReload] = useState(0)
 
   useEffect(() => {
@@ -85,24 +79,6 @@ export function ActivityFeed() {
     }
   }, [user, revision, reload])
 
-  const tabs: Tab[] = user
-    ? ['recentlyVisited', 'recentlyWorkedOn', 'savedForLater']
-    : recent?.recentlyVisited.length
-      ? ['recentlyUpdated', 'recentlyVisited']
-      : ['recentlyUpdated']
-  const tab = picked && tabs.includes(picked) ? picked : tabs[0]
-  const { verb, empty, time } = TABS[tab]
-  const pages = recent?.[tab]
-  const savedCount = recent?.savedForLater.length ?? 0
-
-  const query = filter.trim().toLowerCase()
-  const matches = query
-    ? pages?.filter((p) => p.title.toLowerCase().includes(query) || p.spaceName?.toLowerCase().includes(query))
-    : pages
-  // The filter looks at everything that was loaded, not only at the rows on screen.
-  const limited = !query && !expanded && !!matches && matches.length > SHOWN
-  const rows = limited ? matches.slice(0, SHOWN) : matches
-
   const unsave = async (page: PageSummary) => {
     setRecent((r) => r && { ...r, savedForLater: r.savedForLater.filter((p) => p.id !== page.id) })
     try {
@@ -114,44 +90,54 @@ export function ActivityFeed() {
     }
   }
 
+  const hasHistory = !user && !!recent?.recentlyVisited.length
+  const tab = user ? work.list : hasHistory && guestHistory ? 'recentlyVisited' : 'recentlyUpdated'
   return (
-    <section aria-labelledby="home-activity">
-      <h2 id="home-activity" className="mb-1 flex h-7 items-center text-base font-semibold">
-        {user ? 'My work' : 'Recent activity'}
-      </h2>
-      {/* Without room for both, wrap-reverse puts the filter above, so the tabs stay on the line. */}
-      <div className="mb-4 flex flex-wrap-reverse items-center gap-x-4 border-b">
-        <div role="tablist" aria-label="Lists of pages" className="-mb-px flex">
-          {tabs.map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              id={`home-tab-${t}`}
-              aria-selected={tab === t}
-              aria-controls="home-pages"
-              onClick={() => {
-                setPicked(t)
-                setExpanded(false)
-              }}
-              className={cx(
-                'flex items-center gap-1.5 border-b-2 px-2.5 py-2 font-medium whitespace-nowrap',
-                tab === t ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink',
-              )}
-            >
-              <span className="@max-lg:hidden">{TABS[t].label}</span>
-              <span className="@lg:hidden">{TABS[t].short}</span>
-              {t === 'savedForLater' && savedCount > 0 && (
-                <span className="rounded-full bg-sunken px-1.5 text-xs leading-[1.125rem] text-muted tabular-nums">
-                  {savedCount}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+    <PageList
+      key={tab}
+      tab={tab}
+      title={user ? work.label : tab === 'recentlyVisited' ? 'Recently visited' : 'Recently updated'}
+      pages={recent?.[tab]}
+      error={error}
+      onUnsave={tab === 'savedForLater' ? unsave : undefined}
+      toggleHistory={hasHistory ? () => setGuestHistory(!guestHistory) : undefined}
+    />
+  )
+}
+
+interface PageListProps {
+  tab: Tab
+  title: string
+  pages?: PageSummary[]
+  error: string
+  onUnsave?: (page: PageSummary) => void
+  toggleHistory?: () => void
+}
+
+function PageList({ tab, title, pages, error, onUnsave, toggleHistory }: PageListProps) {
+  const [expanded, setExpanded] = useState(false)
+  const [filter, setFilter] = useState('')
+  const { column, verb, empty, time } = TABS[tab]
+  const query = filter.trim().toLowerCase()
+  const matches = query
+    ? pages?.filter((p) => p.title.toLowerCase().includes(query) || p.spaceName?.toLowerCase().includes(query))
+    : pages
+  // The filter looks at everything that was loaded, not only at the rows on screen.
+  const limited = !query && !expanded && !!matches && matches.length > SHOWN
+  const rows = limited ? matches.slice(0, SHOWN) : matches
+
+  return (
+    <section aria-labelledby="home-activity" className="@container">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4">
+        <h2 id="home-activity" className="text-base font-semibold">{title}</h2>
         <FilterInput value={filter} onChange={setFilter} />
       </div>
-      <div role="tabpanel" id="home-pages" aria-labelledby={`home-tab-${tab}`}>
+      {toggleHistory && (
+        <Button size="sm" variant="ghost" onClick={toggleHistory}>
+          {tab === 'recentlyVisited' ? 'Recently updated' : 'Recently visited'}
+        </Button>
+      )}
+      <div>
         <p role="status" className={cx('px-2 text-[13px] text-muted', query && !!pages?.length && 'mb-3')}>
           {query &&
             !!pages?.length &&
@@ -172,6 +158,13 @@ export function ActivityFeed() {
           <p className="px-2 py-2 text-muted">{empty}</p>
         ) : (
           <div className="space-y-5">
+            {!!rows.length && (
+              <div className={cx('flex items-center gap-2.5 border-b px-2 pb-2 text-xs font-medium text-muted @max-lg:hidden', onUnsave && 'mr-[30px]')}>
+                <span className="flex-1">Page</span>
+                <span className="w-1/4">Space</span>
+                <span className="w-24 text-right">{column}</span>
+              </div>
+            )}
             {groupByTime(rows, time).map((group) => (
               <section key={group.label}>
                 <h3 className="mb-1 px-2 text-xs font-semibold text-muted">{group.label}</h3>
@@ -182,7 +175,7 @@ export function ActivityFeed() {
                       page={p}
                       verb={verb}
                       at={time(p)}
-                      onUnsave={tab === 'savedForLater' ? () => void unsave(p) : undefined}
+                      onUnsave={onUnsave ? () => onUnsave(p) : undefined}
                     />
                   ))}
                 </ul>
@@ -240,7 +233,7 @@ function PageRow({ page, verb, at, onUnsave }: { page: PageSummary; verb: string
       >
         <FileText size={15} className="shrink-0 text-faint" />
         <span className="min-w-0 flex-1 truncate font-medium group-hover:text-accent">{page.title}</span>
-        <span className="max-w-[35%] shrink-0 truncate text-[13px] text-muted @max-lg:hidden">{page.spaceName}</span>
+        <span className="w-1/4 shrink-0 truncate text-[13px] text-muted @max-lg:hidden">{page.spaceName}</span>
         <time
           dateTime={at}
           title={`${verb} ${fullDate(at)}${verb === 'Updated' && page.updatedByName ? ` by ${page.updatedByName}` : ''}`}
