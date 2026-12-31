@@ -11,6 +11,7 @@ import { NewPageModal } from '../page/NewPageModal'
 import { SearchModal } from '../search/SearchModal'
 import { SpaceModal } from '../spaces/SpaceModal'
 import { Sidebar } from './Sidebar'
+import { SidebarFrame } from './SidebarFrame'
 import { Topbar } from './Topbar'
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -50,15 +51,15 @@ export function Shell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       {drawer && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setDrawer(false)} />}
-      <aside
+      <SidebarFrame
         className={cx(
-          'z-40 w-72 shrink-0 border-r bg-sidebar max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:max-w-[85vw]',
+          'z-40 shrink-0 border-r bg-sidebar max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:max-w-[85vw]',
           !drawer && 'max-lg:hidden',
           collapsed && 'lg:hidden',
         )}
       >
         <Sidebar onCollapse={toggleSidebar} />
-      </aside>
+      </SidebarFrame>
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar sidebarHidden={collapsed} onToggleSidebar={toggleSidebar} />
         <main id="main" tabIndex={-1} className="app-scroll min-h-0 flex-1 overflow-y-auto outline-none">

@@ -3,6 +3,7 @@ import { useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import { PageViewer } from '@/editor/PageViewer'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
+import { usePageColumn } from '@/lib/pageWidth'
 import type { Page } from '@/lib/types'
 import { unsaved } from '@/lib/unsaved'
 import { fullDate, isTypingTarget, pageHref, relativeTime } from '@/lib/utils'
@@ -25,6 +26,7 @@ export function PageView({ page, onChange }: Props) {
   const { confirm, toast } = useFeedback()
   const navigate = useNavigate()
   const location = useLocation()
+  const column = usePageColumn()
   const startInEdit = (location.state as { edit?: boolean } | null)?.edit === true
   const [editing, setEditing] = useState(startInEdit && page.canEdit)
   const [accessOpen, setAccessOpen] = useState(false)
@@ -140,7 +142,7 @@ export function PageView({ page, onChange }: Props) {
   }
 
   return (
-    <article className="mx-auto max-w-[52rem] px-5 pt-8 pb-20 sm:px-8">
+    <article className={column}>
       <header className="mb-7">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <h1 className="min-w-0 flex-1 basis-72 text-[2rem] leading-tight font-semibold tracking-[-0.02em] text-balance [overflow-wrap:anywhere]">
@@ -165,7 +167,7 @@ export function PageView({ page, onChange }: Props) {
         </div>
       </header>
       <PageViewer key={page.version} pageId={page.id} content={page.contentJson} />
-      <AttachmentsSection page={page} onChange={onChange} />
+      {!!page.attachments?.length && <AttachmentsSection page={page} onChange={onChange} />}
       {dialogs}
     </article>
   )

@@ -3,9 +3,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { api } from '@/lib/api'
+import { usePageColumn, usePageWidth } from '@/lib/pageWidth'
 import type { Attachment, Page } from '@/lib/types'
 import { unsaved } from '@/lib/unsaved'
-import { modKey } from '@/lib/utils'
+import { cx, modKey } from '@/lib/utils'
 import { CollabProvider, contentDoc, type SoloReason } from '@/editor/collabProvider'
 import { cleanPastedHTML, documentSchema, editorExtensions } from '@/editor/extensions'
 import { PageIdProvider } from '@/editor/PageIdContext'
@@ -35,6 +36,11 @@ const SESSION_ENDED: Record<Exclude<SoloReason, 'unavailable'>, string> = {
   revoked: 'Live editing ended because you were signed out or can no longer edit this page.',
 }
 
+/** The bar above the text follows the page width, a little wider than the text in the centred layout. */
+function useBarColumn(): string {
+  return usePageWidth() === 'compact' ? 'mx-auto max-w-[64rem] px-3 sm:px-5' : 'px-4 sm:px-8'
+}
+
 /** Joins the live session of the page, then opens the editor on the shared document. */
 export function PageEditor(props: Props) {
   const { page, onCancel } = props
@@ -42,6 +48,8 @@ export function PageEditor(props: Props) {
   const { refresh } = useWiki()
   const [collab, setCollab] = useState<CollabProvider | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const column = usePageColumn()
+  const bar = useBarColumn()
   const start = useRef({ page, name: '' })
   start.current = { page, name: user?.displayName || user?.username || '' }
 
@@ -72,14 +80,14 @@ export function PageEditor(props: Props) {
   return (
     <article>
       <div className="sticky top-0 z-20 border-b bg-canvas">
-        <div className="mx-auto flex h-20 max-w-[64rem] items-start justify-between px-3 py-2 sm:px-5">
+        <div className={cx('flex h-20 items-start justify-between py-2', bar)}>
           <span role="status" className="py-1.5 text-[13px] text-muted">
             Opening editor…
           </span>
           <Button onClick={onCancel}>Cancel</Button>
         </div>
       </div>
-      <div className="mx-auto max-w-[52rem] px-5 pt-8 pb-20 sm:px-8">
+      <div className={column}>
         <h1 className="mb-6 text-[2rem] leading-tight font-semibold tracking-[-0.02em] [overflow-wrap:anywhere]">{page.title}</h1>
         <PageViewer pageId={page.id} content={page.contentJson} />
       </div>
@@ -103,6 +111,8 @@ function LiveEditor({ page, onChange, onSaved, onCancel, onOpenAccess, collab, o
   const [store] = useState(() => new SlashStore())
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const onLinkClick = useContentLinks(true)
+  const column = usePageColumn()
+  const bar = useBarColumn()
 
   const addAttachment = useCallback(
     (a: Attachment) => onChange((p) => ({ ...p, attachments: [a, ...(p.attachments ?? [])] })),
@@ -188,8 +198,20 @@ function LiveEditor({ page, onChange, onSaved, onCancel, onOpenAccess, collab, o
       el.style.height = `${el.scrollHeight}px`
     }
     fit()
-    window.addEventListener('resize', fit)
-    return () => window.removeEventListener('resize', fit)
+    // The width changes with the window, the sidebar and the page width preference.
+    let width = el.clientWidth
+    let frame = 0
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(fit)
+    })
+    observer.observe(el)
+    return () => {
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+    }
   }, [title])
 
   const save = async () => {
@@ -256,7 +278,7 @@ function LiveEditor({ page, onChange, onSaved, onCancel, onOpenAccess, collab, o
   return (
     <article>
       <div className="sticky top-0 z-20 border-b bg-canvas">
-        <div className="mx-auto max-w-[64rem] px-3 py-2 sm:px-5">
+        <div className={cx('py-2', bar)}>
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
             <VisibilityBadge value={page.visibility} onClick={page.canManagePermissions ? onOpenAccess : undefined} />
             <span role="status" className="text-[13px] text-muted">
@@ -282,7 +304,7 @@ function LiveEditor({ page, onChange, onSaved, onCancel, onOpenAccess, collab, o
         </div>
       </div>
 
-      <div className="mx-auto max-w-[52rem] px-5 pt-8 pb-20 sm:px-8">
+      <div className={column}>
         <textarea
           ref={titleRef}
           rows={1}

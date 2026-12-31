@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
+import { usePageColumn } from '@/lib/pageWidth'
 import type { PageTreeNode } from '@/lib/types'
 import { cx, relativeTime } from '@/lib/utils'
 import { NotFound } from '../page/PageProblem'
@@ -14,6 +15,7 @@ export function SpaceView() {
   const { user, settings } = useApp()
   const { spaces, tree, openDialog } = useWiki()
   const space = spaces?.find((s) => s.slug === spaceSlug)
+  const column = usePageColumn()
 
   useEffect(() => {
     if (space) document.title = `${space.name} · ${settings.siteTitle}`
@@ -21,7 +23,7 @@ export function SpaceView() {
 
   if (!spaces) {
     return (
-      <div className="mx-auto max-w-[52rem] px-8 py-10">
+      <div className={column}>
         <Skeleton className="h-9 w-1/2" />
       </div>
     )
@@ -31,7 +33,7 @@ export function SpaceView() {
   const newPage = () => openDialog({ type: 'new-page', spaceId: space.id, parentId: null })
 
   return (
-    <div className="mx-auto max-w-[52rem] px-5 pt-8 pb-20 sm:px-8">
+    <div className={column}>
       <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="flex items-center gap-3 text-[2rem] leading-tight font-semibold tracking-[-0.02em]">

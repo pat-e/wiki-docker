@@ -4,15 +4,17 @@ import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { api, ApiError } from '@/lib/api'
 import { forgetGuestVisit, recordGuestVisit } from '@/lib/guestRecents'
+import { usePageColumn } from '@/lib/pageWidth'
 import type { Page } from '@/lib/types'
-import { pageHref } from '@/lib/utils'
+import { cx, pageHref } from '@/lib/utils'
 import { Skeleton } from '../ui/Bits'
 import { PageProblem } from './PageProblem'
 import { PageView } from './PageView'
 
 function PageSkeleton() {
+  const column = usePageColumn()
   return (
-    <div role="status" aria-label="Loading page" className="mx-auto max-w-[52rem] space-y-4 px-6 py-10">
+    <div role="status" aria-label="Loading page" className={cx('space-y-4', column)}>
       <Skeleton className="h-9 w-2/3" />
       <Skeleton className="h-4 w-1/3" />
       <Skeleton className="mt-8 h-4 w-full" />

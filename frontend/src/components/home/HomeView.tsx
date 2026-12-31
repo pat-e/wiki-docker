@@ -5,6 +5,7 @@ import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { api, errorMessage } from '@/lib/api'
 import { guestRecents } from '@/lib/guestRecents'
+import { usePageColumn } from '@/lib/pageWidth'
 import type { PageSummary } from '@/lib/types'
 import { fullDate, pageHref, permalink, relativeTime, spaceHref } from '@/lib/utils'
 import { EmptyState, Skeleton, VisibilityBadge } from '../ui/Bits'
@@ -17,6 +18,7 @@ export function HomeView() {
   const { spaces, revision, openDialog } = useWiki()
   const [recent, setRecent] = useState<{ visited: PageSummary[]; updated: PageSummary[] } | null>(null)
   const [error, setError] = useState('')
+  const column = usePageColumn('max-w-5xl')
 
   useEffect(() => {
     document.title = settings.siteTitle
@@ -38,7 +40,7 @@ export function HomeView() {
   }, [user, revision])
 
   return (
-    <div className="mx-auto max-w-5xl px-5 pt-8 pb-20 sm:px-8">
+    <div className={column}>
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{settings.siteTitle}</h1>
         {user && spaces && spaces.length > 0 && (
