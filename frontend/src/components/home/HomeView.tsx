@@ -5,6 +5,7 @@ import { useWiki } from '@/context/WikiContext'
 import { usePageColumn } from '@/lib/pageWidth'
 import { Button } from '../ui/Button'
 import { ActivityFeed } from './ActivityFeed'
+import { HomeWidgetPanel } from './HomeWidgetPanel'
 import { SpacesPanel } from './SpacesPanel'
 
 export function HomeView() {
@@ -20,7 +21,7 @@ export function HomeView() {
     <div className={column}>
       {/* A container query, because the resizable sidebar decides how much of the window is left for this page.
           The maximum is what both columns need, so on wide monitors they stay together on the left. */}
-      <div className="@container max-w-[1212px]">
+      <div className="@container max-w-[1248px]">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">{settings.siteTitle}</h1>
           {user && spaces && spaces.length > 0 && (
@@ -34,8 +35,9 @@ export function HomeView() {
             <ActivityFeed />
           </div>
           {/* The rail: every child is a self-contained panel. */}
-          <aside aria-label="Panels" className="w-full shrink-0 space-y-8 @4xl:w-80 @6xl:w-96">
+          <aside aria-label="Panels" className="w-full shrink-0 space-y-8 @4xl:w-80 @6xl:w-[420px]">
             <SpacesPanel />
+            {user && <HomeWidgetPanel key={user.id} />}
           </aside>
         </div>
       </div>

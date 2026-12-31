@@ -192,3 +192,31 @@ export interface SearchResult {
   snippet: string
   updatedAt: string
 }
+
+export interface EditActivity {
+  scope: 'all' | 'mine'
+  year: string
+  today: string
+  years: number[]
+  total: number
+  days: { date: string; count: number }[]
+  recent: {
+    date: string
+    count: number
+    pages: { id: string; spaceSlug: string; slug: string; title: string }[]
+  }[]
+}
+
+export interface Scratchpad {
+  content: string
+  updatedAt: string | null
+}
+
+export interface PinnedImage {
+  filename: string
+  mimeType: string
+  sizeBytes: number
+  caption: string
+  url: string
+  updatedAt: string
+}

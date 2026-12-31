@@ -53,6 +53,16 @@ func New(pool *pgxpool.Pool, cfg config.Config) http.Handler {
 	mux.HandleFunc("POST /api/pages/{id}/bookmark", h.BookmarkPage)
 	mux.HandleFunc("DELETE /api/pages/{id}/bookmark", h.UnbookmarkPage)
 
+	// Personal home widgets
+	mux.HandleFunc("GET /api/widgets/activity", handlers.Widget(h.WidgetActivity))
+	mux.HandleFunc("GET /api/widgets/scratchpad", handlers.Widget(h.GetScratchpad))
+	mux.HandleFunc("PUT /api/widgets/scratchpad", handlers.Widget(h.PutScratchpad))
+	mux.HandleFunc("GET /api/widgets/pinned-image", handlers.Widget(h.GetPinnedImage))
+	mux.HandleFunc("POST /api/widgets/pinned-image", handlers.Widget(h.UploadPinnedImage))
+	mux.HandleFunc("PATCH /api/widgets/pinned-image", handlers.Widget(h.UpdatePinnedImage))
+	mux.HandleFunc("GET /api/widgets/pinned-image/file", handlers.Widget(h.ServePinnedImage))
+	mux.HandleFunc("DELETE /api/widgets/pinned-image", handlers.Widget(h.DeletePinnedImage))
+
 	// Recycle bin
 	mux.HandleFunc("GET /api/trash", h.ListTrash)
 	mux.HandleFunc("DELETE /api/trash", h.EmptyTrash)

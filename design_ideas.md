@@ -6,20 +6,19 @@ A living scratchpad for UX, layout, and feature ideas collected while using **wi
 
 ## Future Ideas (Not Built Yet)
 
-### Configurable Right-Panel Widget on Home (User Preference)
-Let each user pick what appears in the Home page's right-hand panel (alongside or below Spaces), stored per user/browser:
+*(Empty for now — ready for the next batch of ideas from real-world daily use!)*
 
-1. **Blank / Minimal** — Keep the right side clean with nothing extra (or just Spaces).
-2. **GitHub-style edit activity heatmap** — Compact 12-month calendar grid powered directly by `page_revisions` (`GROUP BY date_trunc('day', created_at)` — zero extra tables, negligible DB cost) with optional year switcher and recent-month summary.
-3. **Personal Quick Scratchpad** — A small auto-saving note pad right on Home for jotting down quick commands, IPs, or snippets before deciding whether they belong in a wiki page (optionally with a 1-click **"Save as wiki page"** button).
-4. **Pinned image / dashboard visual** — Display a chosen uploaded image (e.g., network diagram, cheat sheet, rack map) right on Home.
-
-> **Scope note on RSS:** A built-in RSS reader was brainstormed too, but is intentionally parked — outbound feed polling, XML/Atom parsing, and SSRF protection add real complexity to a 13 MB wiki binary when dedicated RSS readers (like TT-RSS) already do it better.
+> **Parked / Out-of-scope note:** A built-in RSS reader was brainstormed earlier, but intentionally parked as a separate future Docker project so `wiki-docker` stays lean and focused on knowledge & notes.
 
 ---
 
 ## Implemented from Earlier Notes
 
-- Home two-column layout (`ActivityFeed` + modular right rail `SpacesPanel`)
-- "My Work" tabs (`Recently visited`, `Recently worked on`, `Saved for later` bookmarks)
-- Live inline `Filter` input on Home lists
+- **Home two-column layout** (`ActivityFeed` + modular right rail `SpacesPanel`)
+- **"My Work" tabs** (`Recently visited`, `Recently worked on`, `Saved for later` bookmarks)
+- **Live inline `Filter` input** on Home lists
+- **Configurable Home right-panel widget** (Account preference + quick switcher):
+  - **Blank** (minimalist right rail)
+  - **Edit activity heatmap** (GitHub-style 52-week contribution calendar from `page_revisions`)
+  - **Personal quick scratchpad** (Postgres-synced auto-saving notepad with 1-click *"Save as wiki page"*)
+  - **Pinned image** (filesystem-backed image card under `/data/uploads/` with caption & fullscreen lightbox)

@@ -8,7 +8,7 @@ import { EmptyState, Skeleton } from '../ui/Bits'
 import { Button } from '../ui/Button'
 
 // Sized by the home page's container: side by side while the rail is stacked below the feed, one column inside it.
-const spaceGrid = 'grid gap-2 @xl:grid-cols-2 @4xl:grid-cols-1'
+const spaceGrid = 'grid grid-cols-1 gap-2 @xl:grid-cols-2 @4xl:grid-cols-1'
 
 export function SpacesPanel() {
   const { user } = useApp()

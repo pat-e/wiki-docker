@@ -520,7 +520,20 @@ func (h *Handler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "cannot delete your own account")
 		return
 	}
-	res, err := h.DB.Exec(r.Context(), `DELETE FROM users WHERE id = $1`, targetID)
+	ctx := r.Context()
+	var pinned string
+	err := pgx.BeginFunc(ctx, h.DB, func(tx pgx.Tx) error {
+		// Lock in the same order as an upload and keep the filename before the cascade.
+		if err := tx.QueryRow(ctx, "SELECT id FROM users WHERE id = $1 FOR UPDATE", targetID).Scan(new(string)); err != nil {
+			return err
+		}
+		err := tx.QueryRow(ctx, "SELECT storage_name FROM user_pinned_images WHERE user_id = $1", targetID).Scan(&pinned)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		_, err = tx.Exec(ctx, "DELETE FROM users WHERE id = $1", targetID)
+		return err
+	})
 	if isNotFoundOrInvalidUUID(err) {
 		writeError(w, http.StatusNotFound, "user not found")
 		return
@@ -529,9 +542,6 @@ func (h *Handler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to delete user")
 		return
 	}
-	if res.RowsAffected() == 0 {
-		writeError(w, http.StatusNotFound, "user not found")
-		return
-	}
+	h.removeUploadedFiles([]string{pinned})
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }

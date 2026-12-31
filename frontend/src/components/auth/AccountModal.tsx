@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useApp } from '@/context/AppContext'
 import { api, errorMessage } from '@/lib/api'
+import { HOME_WIDGETS, setHomeWidget, useHomeWidget } from '@/lib/homeWidget'
 import { setPageWidth, usePageWidth, type PageWidth } from '@/lib/pageWidth'
 import { setTreeExpand, useTreeExpand, type TreeExpand } from '@/lib/treeExpand'
 import { Button } from '../ui/Button'
@@ -90,6 +91,7 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
 /** Kept outside the form: these are stored in this browser and apply on click. */
 function DisplaySettings() {
   const width = usePageWidth()
+  const widget = useHomeWidget()
   const treeExpand = useTreeExpand()
   return (
     <div className="mt-5 space-y-3 border-t pt-4">
@@ -100,6 +102,13 @@ function DisplaySettings() {
         options={TREE_EXPAND}
         value={treeExpand}
         onChange={setTreeExpand}
+      />
+      <RadioRow
+        legend="Home right panel"
+        name="home-widget"
+        options={HOME_WIDGETS}
+        value={widget}
+        onChange={setHomeWidget}
       />
       <p id="display-hint" className="text-xs text-muted">
         Applies immediately, for this browser.
@@ -124,7 +133,7 @@ function RadioRow<T extends string>({
   return (
     <fieldset aria-describedby="display-hint">
       <legend className="mb-1 text-[13px] font-medium">{legend}</legend>
-      <div className="flex flex-wrap gap-x-5 gap-y-1">
+      <div className={options.length > 2 ? 'grid grid-cols-2 gap-y-1' : 'flex flex-wrap gap-x-5 gap-y-1'}>
         {options.map((o) => (
           <label key={o.value} className="flex items-center gap-2">
             <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />

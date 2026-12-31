@@ -3,6 +3,9 @@ import type {
   AppSettings,
   Attachment,
   AuthStatus,
+  EditActivity,
+  PinnedImage,
+  Scratchpad,
   Page,
   PagePermission,
   PageRevision,
@@ -129,6 +132,22 @@ export const api = {
   spaceTree: (id: string, signal?: AbortSignal) =>
     request<{ sortMode: SortMode; tree: PageTreeNode[] }>('GET', `/spaces/${id}/tree`, undefined, signal),
 
+  // Home widgets
+  activity: (year: string, scope: EditActivity['scope'], signal: AbortSignal) =>
+    request<EditActivity>('GET', `/widgets/activity?year=${enc(year)}&scope=${scope}`, undefined, signal),
+  scratchpad: () => request<Scratchpad>('GET', '/widgets/scratchpad'),
+  saveScratchpad: (content: string) => request<Scratchpad>('PUT', '/widgets/scratchpad', { content }),
+  pinnedImage: () => request<{ image: PinnedImage | null }>('GET', '/widgets/pinned-image').then((r) => r.image),
+  pinImage: (file: File, caption: string) => {
+    const form = new FormData()
+    form.append('file', file, file.name || 'pasted-image')
+    form.append('caption', caption)
+    return request<{ image: PinnedImage }>('POST', '/widgets/pinned-image', form).then((r) => r.image)
+  },
+  updatePinnedImage: (caption: string) =>
+    request<{ image: PinnedImage }>('PATCH', '/widgets/pinned-image', { caption }).then((r) => r.image),
+  removePinnedImage: () => request<{ image: null }>('DELETE', '/widgets/pinned-image').then((r) => r.image),
+
   // Pages
   recent: () => request<RecentData>('GET', '/recent'),
   bookmarkPage: (id: string) => request<{ bookmarked: boolean }>('POST', `/pages/${id}/bookmark`),
@@ -137,7 +156,12 @@ export const api = {
     request<{ page: Page }>('GET', `/pages/${id}`, undefined, signal).then((r) => r.page),
   pageBySlug: (space: string, page: string, signal?: AbortSignal) =>
     request<{ page: Page }>('GET', `/pages/by-slug/${enc(space)}/${enc(page)}`, undefined, signal).then((r) => r.page),
-  createPage: (b: { spaceId: string; parentId: string | null; title: string; visibility: Visibility }) =>
+  createPage: (b: {
+    spaceId: string
+    parentId: string | null
+    title: string
+    visibility: Visibility
+  } & Pick<UpdatePageBody, 'contentJson' | 'contentHtml' | 'contentText'>) =>
     request<{ page: Page }>('POST', '/pages', b).then((r) => r.page),
   updatePage: (id: string, b: UpdatePageBody) => request<{ page: Page }>('PUT', `/pages/${id}`, b).then((r) => r.page),
   deletePage: (id: string) => request<{ ok: boolean }>('DELETE', `/pages/${id}`),
