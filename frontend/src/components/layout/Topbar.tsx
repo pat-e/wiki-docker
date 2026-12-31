@@ -21,8 +21,8 @@ export function Topbar({ sidebarHidden, onToggleSidebar }: { sidebarHidden: bool
       <IconButton label="Show sidebar" onClick={onToggleSidebar} className={cx(!sidebarHidden && 'lg:hidden')}>
         <PanelLeft size={16} />
       </IconButton>
-      <Breadcrumbs />
       <CreateButton />
+      <Breadcrumbs />
       <IconButton label="Search" onClick={() => openDialog({ type: 'search' })}>
         <Search size={16} />
       </IconButton>
