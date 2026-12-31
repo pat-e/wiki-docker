@@ -1,0 +1,83 @@
+/* Highlight.js token colours, driven by variables so both themes share one rule set. */
+:root {
+  --hl-comment: #67707f;
+  --hl-keyword: #a8307e;
+  --hl-string: #1c7046;
+  --hl-number: #a34a00;
+  --hl-title: #2450bd;
+  --hl-type: #00697a;
+  --hl-attr: #7a4b00;
+  --hl-meta: #6a4bc0;
+  --hl-del-bg: #fde7e5;
+  --hl-add-bg: #e1f5e8;
+}
+.dark {
+  --hl-comment: #8a93a3;
+  --hl-keyword: #f08fc8;
+  --hl-string: #8fd6a4;
+  --hl-number: #f2ab70;
+  --hl-title: #92b5ff;
+  --hl-type: #75cfdc;
+  --hl-attr: #e6c07b;
+  --hl-meta: #bda8ff;
+  --hl-del-bg: #42201f;
+  --hl-add-bg: #17382a;
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--hl-comment);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-doctag,
+.hljs-name {
+  color: var(--hl-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-link {
+  color: var(--hl-string);
+}
+.hljs-number,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--hl-number);
+}
+.hljs-title,
+.hljs-section,
+.hljs-built_in {
+  color: var(--hl-title);
+}
+.hljs-type,
+.hljs-title.class_,
+.hljs-variable.constant_ {
+  color: var(--hl-type);
+}
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-property {
+  color: var(--hl-attr);
+}
+.hljs-meta,
+.hljs-selector-attr,
+.hljs-selector-pseudo {
+  color: var(--hl-meta);
+}
+.hljs-deletion {
+  background: var(--hl-del-bg);
+}
+.hljs-addition {
+  background: var(--hl-add-bg);
+}
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
+  font-weight: 600;
+}

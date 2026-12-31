@@ -1,0 +1,167 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/600.css';
+@import './editor.css';
+@import './syntax.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --canvas: #ffffff;
+  --raised: #ffffff;
+  --sidebar: #f6f7f9;
+  --sunken: #eef0f4;
+  --line: #e2e5eb;
+  --line-strong: #c9ced8;
+  --ink: #1b2130;
+  --muted: #566073;
+  --faint: #6e7789;
+  --accent: #2b5bd7;
+  --accent-solid: #2b5bd7;
+  --accent-solid-hover: #2149b4;
+  --accent-soft: #e8eefc;
+  --public: #11704a;
+  --public-soft: #e3f4eb;
+  --private: #8f5208;
+  --private-soft: #fbefdb;
+  --danger: #b92d26;
+  --danger-solid: #c0332b;
+  --danger-soft: #fcebe9;
+  --mark: #fdeb9c;
+  --code-bg: #f6f7f9;
+  --shadow: 0 1px 2px rgb(20 28 46 / 0.06), 0 12px 32px -8px rgb(20 28 46 / 0.22);
+}
+
+.dark {
+  --canvas: #14161a;
+  --raised: #1c1f25;
+  --sidebar: #101216;
+  --sunken: #252931;
+  --line: #2a2f38;
+  --line-strong: #424955;
+  --ink: #e3e6ec;
+  --muted: #a5adbb;
+  --faint: #8790a0;
+  --accent: #8fb0ff;
+  --accent-solid: #3c68dc;
+  --accent-solid-hover: #4d78e8;
+  --accent-soft: #1f2a45;
+  --public: #6fd0a0;
+  --public-soft: #17322a;
+  --private: #ecb566;
+  --private-soft: #372a17;
+  --danger: #f59086;
+  --danger-solid: #c2413a;
+  --danger-soft: #3b1f1e;
+  --mark: #6b5710;
+  --code-bg: #1a1d23;
+  --shadow: 0 0 0 1px rgb(255 255 255 / 0.04), 0 16px 40px -8px rgb(0 0 0 / 0.7);
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --color-canvas: var(--canvas);
+  --color-raised: var(--raised);
+  --color-sidebar: var(--sidebar);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-public: var(--public);
+  --color-public-soft: var(--public-soft);
+  --color-private: var(--private);
+  --color-private-soft: var(--private-soft);
+  --color-danger: var(--danger);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-soft: var(--danger-soft);
+  --shadow-pop: var(--shadow);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    accent-color: var(--accent-solid);
+  }
+  body {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  button:not(:disabled),
+  [role='button'],
+  label:has(input[type='checkbox'], input[type='radio']),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  dialog {
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: rgb(12 16 24 / 0.45);
+  }
+}
+
+@utility field {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--canvas);
+  color: var(--ink);
+  padding: 0.4375rem 0.625rem;
+  &::placeholder {
+    color: var(--faint);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  aside,
+  header.topbar,
+  .no-print {
+    display: none !important;
+  }
+  .app-scroll {
+    overflow: visible !important;
+    height: auto !important;
+  }
+}

@@ -1,0 +1,333 @@
+/* Page content. The same rules style the reader and the editor so nothing shifts between modes. */
+.wiki-content .ProseMirror {
+  outline: none;
+  font-size: 1rem;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+}
+.wiki-content.is-editing .ProseMirror {
+  min-height: 45vh;
+  padding-bottom: 4rem;
+}
+.wiki-content .ProseMirror > * + * {
+  margin-top: 0.875em;
+}
+.wiki-content .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 640;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.wiki-content .ProseMirror h1 {
+  font-size: 1.75rem;
+  margin-top: 1.6em;
+}
+.wiki-content .ProseMirror h2 {
+  font-size: 1.4rem;
+  margin-top: 1.6em;
+}
+.wiki-content .ProseMirror h3 {
+  font-size: 1.15rem;
+  margin-top: 1.5em;
+}
+.wiki-content .ProseMirror :is(h4, h5, h6) {
+  font-size: 1rem;
+  margin-top: 1.4em;
+}
+.wiki-content .ProseMirror > :first-child {
+  margin-top: 0;
+}
+.wiki-content .ProseMirror :is(h1, h2, h3, h4) + * {
+  margin-top: 0.5em;
+}
+
+.wiki-content .ProseMirror a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.wiki-content .ProseMirror a:hover {
+  text-decoration-color: currentColor;
+}
+.wiki-content .ProseMirror a[href^='/api/attachments/']:not(:has(img))::before {
+  content: '';
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.25em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 6-8.41 8.59a2 2 0 0 0 2.82 2.82l8.42-8.58a4 4 0 1 0-5.66-5.66l-8.38 8.55a6 6 0 1 0 8.49 8.49l8.38-8.55'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.wiki-content .ProseMirror mark {
+  background: var(--mark);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0.05em 0.15em;
+}
+.wiki-content .ProseMirror :not(pre) > code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--sunken);
+  border-radius: 4px;
+  padding: 0.14em 0.36em;
+}
+
+.wiki-content .ProseMirror :is(ul, ol):not([data-type='taskList']) {
+  padding-left: 1.6em;
+}
+.wiki-content .ProseMirror ul:not([data-type='taskList']) {
+  list-style: disc;
+}
+.wiki-content .ProseMirror ul ul:not([data-type='taskList']) {
+  list-style: circle;
+}
+.wiki-content .ProseMirror ol {
+  list-style: decimal;
+}
+.wiki-content .ProseMirror li::marker {
+  color: var(--faint);
+}
+.wiki-content .ProseMirror li + li,
+.wiki-content .ProseMirror li > * + * {
+  margin-top: 0.3em;
+}
+.wiki-content .ProseMirror ul[data-type='taskList'] {
+  list-style: none;
+}
+.wiki-content .ProseMirror ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.6em;
+}
+.wiki-content .ProseMirror ul[data-type='taskList'] li > label {
+  flex: none;
+  user-select: none;
+}
+.wiki-content .ProseMirror ul[data-type='taskList'] input {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+.wiki-content .ProseMirror ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.wiki-content .ProseMirror ul[data-type='taskList'] li[data-checked='true'] > div > p {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+.wiki-content:not(.is-editing) .ProseMirror ul[data-type='taskList'] label {
+  pointer-events: none;
+}
+
+.wiki-content .ProseMirror blockquote {
+  border-left: 3px solid var(--line-strong);
+  padding-left: 1em;
+  color: var(--muted);
+}
+.wiki-content .ProseMirror blockquote > * + * {
+  margin-top: 0.6em;
+}
+.wiki-content .ProseMirror hr {
+  border: 0;
+  border-top: 1px solid var(--line-strong);
+  margin: 2em 0;
+}
+
+/* Tables scroll inside their own box instead of widening the page. */
+.wiki-content .ProseMirror .tableWrapper {
+  overflow-x: auto;
+}
+.wiki-content .ProseMirror table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.wiki-content .ProseMirror :is(th, td) {
+  position: relative;
+  border: 1px solid var(--line-strong);
+  padding: 0.45em 0.7em;
+  vertical-align: top;
+  text-align: left;
+  min-width: 6rem;
+}
+.wiki-content .ProseMirror th {
+  background: var(--sidebar);
+  font-weight: 600;
+}
+.dark .wiki-content .ProseMirror th {
+  background: var(--raised);
+}
+.wiki-content .ProseMirror :is(th, td) > * + * {
+  margin-top: 0.4em;
+}
+.wiki-content .ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  pointer-events: none;
+}
+.wiki-content .ProseMirror .column-resize-handle {
+  position: absolute;
+  top: 0;
+  right: -2px;
+  bottom: -1px;
+  width: 3px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.wiki-content .ProseMirror.resize-cursor {
+  cursor: col-resize;
+}
+
+.wiki-content .callout {
+  --tone: var(--accent);
+  --tone-soft: var(--accent-soft);
+  display: flex;
+  gap: 0.75rem;
+  border-radius: 8px;
+  background: var(--tone-soft);
+  padding: 0.8rem 1rem;
+}
+.wiki-content .callout[data-variant='tip'] {
+  --tone: var(--public);
+  --tone-soft: var(--public-soft);
+}
+.wiki-content .callout[data-variant='warning'] {
+  --tone: var(--private);
+  --tone-soft: var(--private-soft);
+}
+.wiki-content .callout[data-variant='danger'] {
+  --tone: var(--danger);
+  --tone-soft: var(--danger-soft);
+}
+.wiki-content .callout-icon {
+  color: var(--tone);
+  flex: none;
+  margin-top: 0.28rem;
+}
+.wiki-content .callout-body {
+  flex: 1;
+  min-width: 0;
+}
+.wiki-content .callout-body [data-node-view-content-react] > * + * {
+  margin-top: 0.6em;
+}
+
+.wiki-content .code-block {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+.wiki-content .code-block pre {
+  margin: 0;
+  padding: 0.75rem 1rem 0.9rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8438rem;
+  line-height: 1.62;
+  tab-size: 2;
+}
+.wiki-content .code-block pre code,
+.wiki-content .code-block pre code * {
+  font-family: inherit;
+  white-space: pre !important;
+  overflow-wrap: normal;
+}
+.wiki-content .code-block pre code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+}
+
+.wiki-content.is-editing .ProseMirror-selectednode:is(.callout, .code-block, .children-block),
+.wiki-content.is-editing .ProseMirror-selectednode > :is(.callout, .code-block, .children-block) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.wiki-content.is-editing .ProseMirror-selectednode img {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.wiki-content .ProseMirror :is(p, h1, h2, h3, h4).is-empty.is-editor-empty::before,
+.wiki-content .ProseMirror :is(h1, h2, h3, h4).is-empty::before,
+.wiki-content .ProseMirror p.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--faint);
+  pointer-events: none;
+}
+.wiki-content .slash-query {
+  color: var(--accent);
+}
+.wiki-content .upload-placeholder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0.25em 0;
+  padding: 0.35em 0.75em;
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Cursors of other people. --user is set per person. */
+.wiki-content .collaboration-cursor__caret {
+  position: relative;
+  margin-inline: -1px;
+  border-inline: 1px solid var(--user);
+  pointer-events: none;
+  user-select: none;
+  word-break: normal;
+}
+.wiki-content .ProseMirror .collaboration-cursor__label {
+  position: absolute;
+  z-index: 5;
+  bottom: 100%;
+  left: -1px;
+  max-width: 12rem;
+  overflow: hidden;
+  border-radius: 4px 4px 4px 0;
+  background: var(--user);
+  color: #fff;
+  padding: 0 0.375rem;
+  font: 600 0.6875rem/1.0625rem var(--font-sans);
+  letter-spacing: 0;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Code blocks and tables clip what sticks out at their top. */
+.wiki-content .ProseMirror :is(.code-block, tr:first-child) .collaboration-cursor__label {
+  top: 100%;
+  bottom: auto;
+  border-radius: 0 4px 4px 4px;
+}
+/* A single row has no room on either side. */
+.wiki-content .ProseMirror tr:only-child .collaboration-cursor__label {
+  top: 0;
+  left: 1px;
+}
+.wiki-content .collaboration-cursor__selection {
+  background: color-mix(in srgb, var(--user) 20%, transparent);
+}
+.dark .wiki-content .collaboration-cursor__selection {
+  background: color-mix(in srgb, var(--user) 38%, transparent);
+}
+
+.wiki-content .ProseMirror-gapcursor:after {
+  border-top-color: var(--ink);
+}
+.wiki-content .ProseMirror-dropcursor {
+  border-radius: 2px;
+}

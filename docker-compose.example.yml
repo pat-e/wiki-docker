@@ -1,0 +1,63 @@
+# =============================================================================
+# wiki-docker — Example Docker Compose configurations
+# =============================================================================
+# Quick start (standalone with bundled PostgreSQL 18):
+#   1. Copy this file to docker-compose.yml
+#   2. Change POSTGRES_PASSWORD / DB_PASSWORD below
+#   3. Run: docker compose up -d
+#   4. Open http://<your-server-ip>:3006 to create your admin account
+#
+# Already running a shared PostgreSQL container?
+#   Skip the `postgres` service below, point `DB_HOST` / `DATABASE_URL` at your
+#   existing database, and keep just the `wiki` service.
+# =============================================================================
+
+services:
+  wiki:
+    image: ghcr.io/pat-e/wiki-docker:latest
+    container_name: wiki-docker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3006:8080"
+    environment:
+      TZ: Europe/Berlin
+      PUID: 1000
+      PGID: 1000
+      PORT: 8080
+      DATA_DIR: /data
+      # Public URL if behind a reverse proxy (optional, e.g. https://wiki.example.com)
+      # APP_URL: https://wiki.example.com
+      # Cookie Secure flag: "auto" (default, honors X-Forwarded-Proto), "true", or "false"
+      SECURE_COOKIES: auto
+      # Maximum upload size per attachment in MB (default: 50)
+      MAX_UPLOAD_MB: 50
+      # Database connection (either DATABASE_URL or individual DB_* variables)
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: wiki
+      DB_PASSWORD: change-me-please
+      DB_NAME: wiki
+      DB_SSLMODE: disable
+    volumes:
+      # Uploaded images and file attachments live here on plain disk (never inside Postgres)
+      - ./data/uploads:/data/uploads
+
+  postgres:
+    image: postgres:18-alpine
+    container_name: wiki-postgres
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+      POSTGRES_USER: wiki
+      POSTGRES_PASSWORD: change-me-please
+      POSTGRES_DB: wiki
+    volumes:
+      - ./data/postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiki -d wiki"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

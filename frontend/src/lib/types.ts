@@ -1,0 +1,162 @@
+import type { JSONContent } from '@tiptap/core'
+
+// Mirrors internal/models/models.go. Fields tagged `omitempty` there are optional here.
+
+export type Role = 'admin' | 'editor'
+export type Visibility = 'public' | 'authenticated' | 'private'
+export type SortMode = 'alpha' | 'manual'
+
+export interface User {
+  id: string
+  username: string
+  /** Blank for other users when the viewer is not an admin. */
+  email: string
+  displayName: string
+  role: Role
+  createdAt: string
+  updatedAt: string
+}
+
+export interface AppSettings {
+  siteTitle: string
+  allowAnonymousRead: boolean
+  defaultVisibility: Visibility
+  /** 1–72, the most bcrypt can hash */
+  passwordMinLength: number
+  passwordRequireSpecial: boolean
+}
+
+export interface AuthStatus {
+  needsSetup: boolean
+  user: User | null
+  settings: AppSettings
+}
+
+export interface Space {
+  id: string
+  slug: string
+  name: string
+  description: string
+  icon: string
+  sortMode: SortMode
+  pageCount?: number
+  createdBy?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PagePermission {
+  userId: string
+  username?: string
+  displayName?: string
+  email?: string
+  canEdit: boolean
+}
+
+export interface PageSummary {
+  id: string
+  spaceId: string
+  spaceSlug?: string
+  spaceName?: string
+  spaceIcon?: string
+  parentId: string | null
+  slug: string
+  title: string
+  visibility: Visibility
+  sortOrder: number
+  version: number
+  hasChildren: boolean
+  createdBy?: string
+  updatedBy?: string
+  updatedByName?: string
+  createdAt: string
+  updatedAt: string
+  viewedAt?: string
+}
+
+export interface PageTreeNode {
+  id: string
+  spaceId: string
+  parentId: string | null
+  slug: string
+  title: string
+  visibility: Visibility
+  sortOrder: number
+  updatedAt: string
+  children: PageTreeNode[]
+}
+
+export interface Breadcrumb {
+  id: string
+  slug: string
+  title: string
+}
+
+export interface Attachment {
+  id: string
+  pageId?: string
+  filename: string
+  mimeType: string
+  sizeBytes: number
+  url: string
+  isImage: boolean
+  uploadedBy?: string
+  uploadedByName?: string
+  createdAt: string
+}
+
+export interface Page {
+  id: string
+  spaceId: string
+  spaceSlug: string
+  spaceName: string
+  spaceIcon: string
+  parentId: string | null
+  slug: string
+  title: string
+  contentJson: JSONContent
+  contentHtml: string
+  contentText: string
+  visibility: Visibility
+  sortOrder: number
+  version: number
+  canEdit: boolean
+  canManagePermissions: boolean
+  createdBy?: string
+  createdByName?: string
+  updatedBy?: string
+  updatedByName?: string
+  createdAt: string
+  updatedAt: string
+  /** Root ancestor first; the page itself is the last entry. */
+  breadcrumbs: Breadcrumb[]
+  permissions?: PagePermission[]
+  attachments?: Attachment[]
+}
+
+export interface PageRevision {
+  id: string
+  pageId: string
+  version: number
+  title: string
+  contentJson?: JSONContent
+  contentHtml?: string
+  contentText?: string
+  changeNote: string
+  createdBy?: string
+  createdByName?: string
+  createdAt: string
+}
+
+export interface SearchResult {
+  id: string
+  spaceId: string
+  spaceSlug: string
+  spaceName: string
+  spaceIcon: string
+  slug: string
+  title: string
+  visibility: Visibility
+  snippet: string
+  updatedAt: string
+}

@@ -14,6 +14,9 @@ uploads/
 # Frontend build / deps
 node_modules/
 dist/
+!internal/web/dist/
+internal/web/dist/*
+!internal/web/dist/.gitkeep
 
 # Editor / OS files
 .vscode/
