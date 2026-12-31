@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -109,6 +110,14 @@ func (h *Handler) loadFullPage(ctx context.Context, pageID string, user *models.
 	p.ContentJSON = json.RawMessage(contentJSON)
 	p.CanEdit = canEdit
 	p.CanManagePerm = canManage
+	if user != nil {
+		err := h.DB.QueryRow(ctx,
+			`SELECT EXISTS(SELECT 1 FROM page_bookmarks WHERE user_id = $1 AND page_id = $2)`, user.ID, pageID,
+		).Scan(&p.Bookmarked)
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	// Breadcrumbs via recursive CTE (only including ancestors the viewer is allowed to see)
 	visWhere, visArgs := pageVisibilitySQL("p", user, allowAnon, 2)
@@ -1020,6 +1029,49 @@ func visibleParentSQL(parentWhere string) string {
 	return `CASE WHEN EXISTS (SELECT 1 FROM pages pa WHERE pa.id = p.parent_id AND pa.deleted_at IS NULL AND (` + parentWhere + `)) THEN p.parent_id END`
 }
 
+// maxRecent is how many pages each list of GetRecent holds. The home page filters within them.
+const maxRecent = 100
+
+// recentPages lists the active pages the viewer may see, newest first by the timestamp at. source is the FROM clause
+// providing the pages as p; args are its parameters, starting at $1. The timestamp of each page is passed to set.
+func (h *Handler) recentPages(
+	ctx context.Context, user *models.User, allowAnon bool,
+	source, at string, args []any, set func(ps *models.PageSummary, at time.Time),
+) ([]models.PageSummary, error) {
+	visWhere, visArgs := pageVisibilitySQL("p", user, allowAnon, len(args)+1)
+	parentWhere, _ := pageVisibilitySQL("pa", user, allowAnon, len(args)+1) // same arguments as visWhere
+	rows, err := h.DB.Query(ctx, `
+		SELECT p.id, p.space_id, s.slug, s.name, s.icon, `+visibleParentSQL(parentWhere)+`, p.slug, p.title,
+		       p.visibility, p.sort_order, p.version, p.created_by, p.updated_by,
+		       COALESCE(u.display_name, ''), p.created_at, p.updated_at, `+at+`
+		FROM `+source+`
+		JOIN spaces s ON s.id = p.space_id
+		LEFT JOIN users u ON u.id = p.updated_by
+		WHERE p.deleted_at IS NULL AND (`+visWhere+`)
+		ORDER BY `+at+` DESC
+		LIMIT `+strconv.Itoa(maxRecent), slices.Concat(args, visArgs)...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := []models.PageSummary{}
+	for rows.Next() {
+		var ps models.PageSummary
+		var t time.Time
+		if err := rows.Scan(
+			&ps.ID, &ps.SpaceID, &ps.SpaceSlug, &ps.SpaceName, &ps.SpaceIcon, &ps.ParentID,
+			&ps.Slug, &ps.Title, &ps.Visibility, &ps.SortOrder, &ps.Version,
+			&ps.CreatedBy, &ps.UpdatedBy, &ps.UpdatedByName, &ps.CreatedAt, &ps.UpdatedAt, &t,
+		); err != nil {
+			return nil, err
+		}
+		set(&ps, t)
+		list = append(list, ps)
+	}
+	return list, rows.Err()
+}
+
+// GetRecent returns the lists of the home page. Guests only get recentlyUpdated; the others are empty for them.
 func (h *Handler) GetRecent(w http.ResponseWriter, r *http.Request) {
 	user := auth.UserFromContext(r.Context())
 	settings, err := h.LoadSettings(r.Context())
@@ -1032,71 +1084,103 @@ func (h *Handler) GetRecent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	visWhere, visArgs := pageVisibilitySQL("p", user, settings.AllowAnonymousRead, 1)
-
-	// Recently updated
-	parentWhere, _ := pageVisibilitySQL("pa", user, settings.AllowAnonymousRead, 1) // same arguments as visWhere
-	updated := []models.PageSummary{}
-	uRows, err := h.DB.Query(r.Context(), `
-		SELECT p.id, p.space_id, s.slug, s.name, s.icon, `+visibleParentSQL(parentWhere)+`, p.slug, p.title,
-		       p.visibility, p.sort_order, p.version, p.created_by, p.updated_by,
-		       COALESCE(u.display_name, ''), p.created_at, p.updated_at
-		FROM pages p
-		JOIN spaces s ON s.id = p.space_id
-		LEFT JOIN users u ON u.id = p.updated_by
-		WHERE p.deleted_at IS NULL AND (`+visWhere+`)
-		ORDER BY p.updated_at DESC
-		LIMIT 30
-	`, visArgs...)
-	if err == nil {
-		defer uRows.Close()
-		for uRows.Next() {
-			var ps models.PageSummary
-			if err := uRows.Scan(
-				&ps.ID, &ps.SpaceID, &ps.SpaceSlug, &ps.SpaceName, &ps.SpaceIcon, &ps.ParentID,
-				&ps.Slug, &ps.Title, &ps.Visibility, &ps.SortOrder, &ps.Version,
-				&ps.CreatedBy, &ps.UpdatedBy, &ps.UpdatedByName, &ps.CreatedAt, &ps.UpdatedAt,
-			); err == nil {
-				updated = append(updated, ps)
+	lists := []struct {
+		key, source, at string
+		personal        bool
+		set             func(ps *models.PageSummary, at time.Time)
+	}{
+		{
+			key: "recentlyUpdated", source: `pages p`, at: `p.updated_at`,
+			set: func(*models.PageSummary, time.Time) {},
+		},
+		{
+			key: "recentlyVisited", personal: true, at: `pv.viewed_at`,
+			source: `page_views pv JOIN pages p ON p.id = pv.page_id AND pv.user_id = $1`,
+			set:    func(ps *models.PageSummary, at time.Time) { ps.ViewedAt = &at },
+		},
+		{
+			key: "recentlyWorkedOn", personal: true, at: `w.worked_at`,
+			source: `(
+				SELECT page_id, MAX(created_at) AS worked_at FROM page_revisions WHERE created_by = $1 GROUP BY page_id
+			) w JOIN pages p ON p.id = w.page_id`,
+			set: func(ps *models.PageSummary, at time.Time) { ps.WorkedAt = &at },
+		},
+		{
+			key: "savedForLater", personal: true, at: `pb.created_at`,
+			source: `page_bookmarks pb JOIN pages p ON p.id = pb.page_id AND pb.user_id = $1`,
+			set:    func(ps *models.PageSummary, at time.Time) { ps.BookmarkedAt = &at },
+		},
+	}
+	out := make(map[string][]models.PageSummary, len(lists))
+	for _, l := range lists {
+		var args []any
+		if l.personal {
+			if user == nil {
+				out[l.key] = []models.PageSummary{}
+				continue
 			}
+			args = []any{user.ID}
+		}
+		out[l.key], err = h.recentPages(r.Context(), user, settings.AllowAnonymousRead, l.source, l.at, args, l.set)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to load recent pages")
+			return
 		}
 	}
+	writeJSON(w, http.StatusOK, out)
+}
 
-	// Recently visited (for logged-in users)
-	visited := []models.PageSummary{}
-	if user != nil {
-		vWhere, vArgs := pageVisibilitySQL("p", user, settings.AllowAnonymousRead, 2)
-		allArgs := append([]any{user.ID}, vArgs...)
-		vParentWhere, _ := pageVisibilitySQL("pa", user, settings.AllowAnonymousRead, 2)
-		vRows, err := h.DB.Query(r.Context(), `
-			SELECT p.id, p.space_id, s.slug, s.name, s.icon, `+visibleParentSQL(vParentWhere)+`, p.slug, p.title,
-			       p.visibility, p.sort_order, p.version, p.created_by, p.updated_by,
-			       COALESCE(u.display_name, ''), p.created_at, p.updated_at, pv.viewed_at
-			FROM page_views pv
-			JOIN pages p ON p.id = pv.page_id
-			JOIN spaces s ON s.id = p.space_id
-			LEFT JOIN users u ON u.id = p.updated_by
-			WHERE pv.user_id = $1 AND p.deleted_at IS NULL AND (`+vWhere+`)
-			ORDER BY pv.viewed_at DESC
-			LIMIT 30
-		`, allArgs...)
-		if err == nil {
-			defer vRows.Close()
-			for vRows.Next() {
-				var ps models.PageSummary
-				if err := vRows.Scan(
-					&ps.ID, &ps.SpaceID, &ps.SpaceSlug, &ps.SpaceName, &ps.SpaceIcon, &ps.ParentID,
-					&ps.Slug, &ps.Title, &ps.Visibility, &ps.SortOrder, &ps.Version,
-					&ps.CreatedBy, &ps.UpdatedBy, &ps.UpdatedByName, &ps.CreatedAt, &ps.UpdatedAt, &ps.ViewedAt,
-				); err == nil {
-					visited = append(visited, ps)
-				}
-			}
-		}
+// BookmarkPage saves a page for later. Bookmarks are personal and only need view access.
+func (h *Handler) BookmarkPage(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromContext(r.Context())
+	if user == nil {
+		writeError(w, http.StatusUnauthorized, "authentication required")
+		return
 	}
+	pageID := r.PathValue("id")
+	settings, err := h.LoadSettings(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to load settings")
+		return
+	}
+	canView, _, _, err := h.checkPageAccess(r.Context(), pageID, user, settings.AllowAnonymousRead)
+	if isNotFoundOrInvalidUUID(err) {
+		writeError(w, http.StatusNotFound, "page not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	if !canView {
+		writeError(w, http.StatusForbidden, "you do not have access to this page")
+		return
+	}
+	if _, err := h.DB.Exec(r.Context(), `
+		INSERT INTO page_bookmarks (user_id, page_id) VALUES ($1, $2)
+		ON CONFLICT (user_id, page_id) DO NOTHING
+	`, user.ID, pageID); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to save page for later")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"bookmarked": true})
+}
 
-	writeJSON(w, http.StatusOK, map[string]any{
-		"recentlyUpdated": updated,
-		"recentlyVisited": visited,
-	})
+// UnbookmarkPage works without access to the page, so that nobody is stuck with a bookmark.
+func (h *Handler) UnbookmarkPage(w http.ResponseWriter, r *http.Request) {
+	user := auth.UserFromContext(r.Context())
+	if user == nil {
+		writeError(w, http.StatusUnauthorized, "authentication required")
+		return
+	}
+	_, err := h.DB.Exec(r.Context(), `DELETE FROM page_bookmarks WHERE user_id = $1 AND page_id = $2`, user.ID, r.PathValue("id"))
+	if isNotFoundOrInvalidUUID(err) {
+		writeError(w, http.StatusNotFound, "page not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to remove bookmark")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"bookmarked": false})
 }

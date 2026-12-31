@@ -155,6 +155,7 @@ export function PageView({ page, onChange }: Props) {
           </h1>
           <PageActions
             page={page}
+            onChange={onChange}
             onEdit={() => setEditing(true)}
             onOpenAccess={() => setAccessOpen(true)}
             onOpenHistory={() => setHistoryOpen(true)}

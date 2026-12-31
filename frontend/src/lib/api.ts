@@ -8,6 +8,7 @@ import type {
   PageRevision,
   PageSummary,
   PageTreeNode,
+  RecentData,
   Role,
   SearchResult,
   SortMode,
@@ -129,7 +130,9 @@ export const api = {
     request<{ sortMode: SortMode; tree: PageTreeNode[] }>('GET', `/spaces/${id}/tree`, undefined, signal),
 
   // Pages
-  recent: () => request<{ recentlyUpdated: PageSummary[]; recentlyVisited: PageSummary[] }>('GET', '/recent'),
+  recent: () => request<RecentData>('GET', '/recent'),
+  bookmarkPage: (id: string) => request<{ bookmarked: boolean }>('POST', `/pages/${id}/bookmark`),
+  unbookmarkPage: (id: string) => request<{ bookmarked: boolean }>('DELETE', `/pages/${id}/bookmark`),
   page: (id: string, signal?: AbortSignal) =>
     request<{ page: Page }>('GET', `/pages/${id}`, undefined, signal).then((r) => r.page),
   pageBySlug: (space: string, page: string, signal?: AbortSignal) =>

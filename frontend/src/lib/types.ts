@@ -74,6 +74,18 @@ export interface PageSummary {
   createdAt: string
   updatedAt: string
   viewedAt?: string
+  /** The viewer's own last edit. */
+  workedAt?: string
+  /** When the viewer saved it for later. */
+  bookmarkedAt?: string
+}
+
+/** Everything but `recentlyUpdated` is personal and empty for guests. */
+export interface RecentData {
+  recentlyUpdated: PageSummary[]
+  recentlyVisited: PageSummary[]
+  recentlyWorkedOn: PageSummary[]
+  savedForLater: PageSummary[]
 }
 
 export interface PageTreeNode {
@@ -124,6 +136,8 @@ export interface Page {
   version: number
   canEdit: boolean
   canManagePermissions: boolean
+  /** Saved for later by the viewer. */
+  bookmarked?: boolean
   createdBy?: string
   createdByName?: string
   updatedBy?: string

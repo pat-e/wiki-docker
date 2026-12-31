@@ -1,4 +1,5 @@
-import { Ellipsis, FileCode, FileDown, FolderInput, History, Link2, Pencil, Plus, Shield, Trash2 } from 'lucide-react'
+import { Bookmark, Ellipsis, FileCode, FileDown, FolderInput, History, Link2, Pencil, Plus, Shield, Trash2 } from 'lucide-react'
+import { useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
@@ -11,13 +12,15 @@ import { Menu, MenuItem, MenuLink, MenuSeparator } from '../ui/Menu'
 
 interface Props {
   page: Page
+  onChange: (next: (p: Page) => Page) => void
   onEdit: () => void
   onOpenAccess: () => void
   onOpenHistory: () => void
 }
 
-export function PageActions({ page, onEdit, onOpenAccess, onOpenHistory }: Props) {
-  const { trashRetentionDays: days } = useApp().settings
+export function PageActions({ page, onChange, onEdit, onOpenAccess, onOpenHistory }: Props) {
+  const { user, settings } = useApp()
+  const days = settings.trashRetentionDays
   const { tree, refresh, openDialog } = useWiki()
   const { confirm, toast, toastError } = useFeedback()
   const navigate = useNavigate()
@@ -56,6 +59,24 @@ export function PageActions({ page, onEdit, onOpenAccess, onOpenHistory }: Props
     }
   }
 
+  const savingBookmark = useRef(false)
+  const toggleBookmark = async () => {
+    // One request at a time, so that a double click can't leave the server in the opposite state.
+    if (savingBookmark.current) return
+    savingBookmark.current = true
+    const saved = !page.bookmarked
+    onChange((p) => ({ ...p, bookmarked: saved }))
+    try {
+      await (saved ? api.bookmarkPage(page.id) : api.unbookmarkPage(page.id))
+      toast(saved ? 'Saved for later' : 'Removed from Saved for later')
+    } catch (err) {
+      onChange((p) => ({ ...p, bookmarked: !saved }))
+      toastError(err)
+    } finally {
+      savingBookmark.current = false
+    }
+  }
+
   const copyLink = async () => {
     if (await copyText(location.origin + permalink(page.id))) toast('Link copied')
     else toastError(new Error('Your browser blocked copying'))
@@ -67,6 +88,17 @@ export function PageActions({ page, onEdit, onOpenAccess, onOpenHistory }: Props
         <Button onClick={onEdit} title="Edit this page (E)">
           <Pencil size={14} /> Edit
         </Button>
+      )}
+      {user && (
+        <IconButton
+          label={page.bookmarked ? 'Remove from Saved for later' : 'Save for later'}
+          active={page.bookmarked}
+          // The label already says which way the button goes.
+          aria-pressed={undefined}
+          onClick={() => void toggleBookmark()}
+        >
+          <Bookmark size={16} fill={page.bookmarked ? 'currentColor' : 'none'} />
+        </IconButton>
       )}
       <IconButton label="Version history" onClick={onOpenHistory}>
         <History size={16} />

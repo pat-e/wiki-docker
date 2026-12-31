@@ -68,6 +68,8 @@ type PageSummary struct {
 	CreatedAt     time.Time  `json:"createdAt"`
 	UpdatedAt     time.Time  `json:"updatedAt"`
 	ViewedAt      *time.Time `json:"viewedAt,omitempty"`
+	WorkedAt      *time.Time `json:"workedAt,omitempty"`     // the viewer's own last edit
+	BookmarkedAt  *time.Time `json:"bookmarkedAt,omitempty"` // when the viewer saved it for later
 }
 
 type PageTreeNode struct {
@@ -105,6 +107,7 @@ type Page struct {
 	Version       int              `json:"version"`
 	CanEdit       bool             `json:"canEdit"`
 	CanManagePerm bool             `json:"canManagePermissions"`
+	Bookmarked    bool             `json:"bookmarked"` // saved for later by the viewer
 	CreatedBy     *string          `json:"createdBy,omitempty"`
 	CreatedByName string           `json:"createdByName,omitempty"`
 	UpdatedBy     *string          `json:"updatedBy,omitempty"`

@@ -50,6 +50,8 @@ func New(pool *pgxpool.Pool, cfg config.Config) http.Handler {
 	mux.HandleFunc("POST /api/pages/{id}/move", h.MovePage)
 	mux.HandleFunc("GET /api/pages/{id}/children", h.GetPageChildren)
 	mux.HandleFunc("PUT /api/pages/{id}/permissions", h.UpdatePagePermissions)
+	mux.HandleFunc("POST /api/pages/{id}/bookmark", h.BookmarkPage)
+	mux.HandleFunc("DELETE /api/pages/{id}/bookmark", h.UnbookmarkPage)
 
 	// Recycle bin
 	mux.HandleFunc("GET /api/trash", h.ListTrash)
