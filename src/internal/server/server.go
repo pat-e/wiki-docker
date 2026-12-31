@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"io/fs"
 	"net/http"
 	"path"
@@ -14,8 +15,26 @@ import (
 	"github.com/pat-e/wiki-docker/internal/web"
 )
 
-func New(pool *pgxpool.Pool, cfg config.Config) http.Handler {
+// Server is the wiki's HTTP handler together with the work it runs in the background.
+type Server struct {
+	http.Handler
+	handlers *handlers.Handler
+}
+
+// Close stops background imports and waits for them.
+func (s *Server) Close() { s.handlers.Imports.Close(); s.handlers.Backups.Close() }
+
+func (s *Server) StartScheduler(ctx context.Context) { s.handlers.Backups.StartScheduler(ctx) }
+
+func (s *Server) PurgeExpiredTrash(ctx context.Context) (int, error) {
+	s.handlers.RestoreGate.RLock()
+	defer s.handlers.RestoreGate.RUnlock()
+	return s.handlers.PurgeExpiredTrash(ctx)
+}
+
+func New(pool *pgxpool.Pool, cfg config.Config) *Server {
 	h := handlers.New(pool, cfg)
+	h.Imports.RemoveLeftovers()
 	mux := http.NewServeMux()
 
 	// Health & Settings
@@ -102,13 +121,41 @@ func New(pool *pgxpool.Pool, cfg config.Config) http.Handler {
 	mux.HandleFunc("GET /api/export/space/{id}", h.ExportSpace)
 	mux.HandleFunc("GET /api/export/all", h.ExportAll)
 
+	// Imports (admins only)
+	mux.HandleFunc("GET /api/admin/import/files", h.ListImportFiles)
+	mux.HandleFunc("POST /api/admin/import/confluence/inspect", h.InspectConfluenceImport)
+	mux.HandleFunc("POST /api/admin/import/confluence/start", h.StartConfluenceImport)
+	mux.HandleFunc("GET /api/admin/import/jobs/{id}", h.GetImportJob)
+
+	// Full-wiki backups and recovery
+	mux.HandleFunc("GET /api/admin/backup/status", h.BackupStatus)
+	mux.HandleFunc("PUT /api/admin/backup/settings", h.BackupSettings)
+	mux.HandleFunc("POST /api/admin/backup/run", h.RunBackup)
+	mux.HandleFunc("GET /api/admin/backup/files/{filename}", h.BackupFile)
+	mux.HandleFunc("DELETE /api/admin/backup/files/{filename}", h.BackupFile)
+	mux.HandleFunc("POST /api/admin/backup/restore/inspect", h.InspectBackup)
+	mux.HandleFunc("POST /api/admin/backup/restore/start", h.RestoreBackup)
+	mux.HandleFunc("GET /api/setup/backups", h.BackupStatus)
+	mux.HandleFunc("POST /api/setup/restore/inspect", h.InspectBackup)
+	mux.HandleFunc("POST /api/setup/restore", h.RestoreBackup)
+
 	// Embedded SPA frontend
 	distFS, err := web.DistFS()
 	if err == nil {
 		mux.Handle("/", spaHandler(distFS))
 	}
 
-	return securityHeaders(auth.Middleware(pool)(mux))
+	// An upload writes its file before inserting metadata. Keep writes (including
+	// authentication) clear of the interval when restore swaps the uploads tree.
+	handler := auth.Middleware(pool)(mux)
+	guarded := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" && r.Method != "HEAD" && r.URL.Path != "/api/setup/restore" && r.URL.Path != "/api/admin/backup/restore/start" {
+			h.RestoreGate.RLock()
+			defer h.RestoreGate.RUnlock()
+		}
+		handler.ServeHTTP(w, r)
+	})
+	return &Server{Handler: securityHeaders(guarded), handlers: h}
 }
 
 func spaHandler(distFS fs.FS) http.Handler {

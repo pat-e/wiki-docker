@@ -6,7 +6,10 @@ A living scratchpad for UX, layout, and feature ideas collected while using **wi
 
 ## Future Ideas (Not Built Yet)
 
-*(Empty for now — ready for the next batch of ideas from real-world daily use!)*
+- **Authelia / OIDC Single Sign-On (optional, for public-facing setups):**
+  - Delegate public authentication, TOTP, WebAuthn/Passkeys, and brute-force protection to a battle-tested, externally audited identity provider (**Authelia** via standard OpenID Connect, which also works with Authentik, Pocket ID, Keycloak, etc.) instead of rolling custom 2FA/public auth logic in-app.
+  - Keep **anonymous Public page reading** working seamlessly without hitting a reverse-proxy forward-auth wall — users click a single **"Sign in with Authelia / SSO"** button (configured under **Wiki Settings → Security**), while keeping built-in local user management intact (with an optional toggle to hide local password login for public deployments).
+  - Account provisioning / mapping (e.g. matching existing users or auto-creating accounts from OIDC claims `preferred_username` / `name` / `email` / `groups`, whether backed by Authelia's file backend or LLDAP) to be finalized when we implement it.
 
 > **Parked / Out-of-scope note:** A built-in RSS reader was brainstormed earlier, but intentionally parked as a separate future Docker project so `wiki-docker` stays lean and focused on knowledge & notes.
 

@@ -222,3 +222,144 @@ export interface PinnedImage {
   url: string
   updatedAt: string
 }
+
+// Imports (admins only); mirrors internal/importer.
+
+export interface PreviousImport {
+  id: string
+  filename: string
+  targetSpaceName: string
+  pagesImported: number
+  attachmentsImported: number
+  importedAt: string
+}
+
+export interface ImportHistoryEntry extends PreviousImport {
+  sourceType: string
+  sha256: string
+  fileSizeBytes: number
+  targetSpaceId: string | null
+  /** Null once the space is gone. */
+  targetSpaceSlug: string | null
+}
+
+export interface ImportFile {
+  filename: string
+  sizeBytes: number
+  modifiedAt: string
+  sha256: string
+  previousImport: PreviousImport | null
+}
+
+export interface ImportListing {
+  /** The import folder on the server. */
+  directory: string
+  files: ImportFile[]
+  history: ImportHistoryEntry[]
+  maxUploadBytes: number
+  /** Blank when no import is running. */
+  activeJobId: string
+}
+
+export type ImportSource = 'server' | 'upload'
+
+export interface ImportInspection {
+  source: ImportSource
+  filename: string
+  uploadToken?: string
+  sizeBytes: number
+  sha256: string
+  spaceName: string
+  spaceKey: string
+  pageCount: number
+  attachmentCount: number
+  homePageTitle?: string
+  /** Unwrapping drops the home page, as it has no content of its own. */
+  homePageEmpty: boolean
+  warnings: string[]
+  previousImport: PreviousImport | null
+}
+
+export interface ImportStartBody {
+  source: ImportSource
+  filename?: string
+  uploadToken?: string
+  spaceMode: 'new' | 'existing'
+  spaceName?: string
+  spaceId?: string
+  visibility: Visibility
+  unwrapHome: boolean
+  ignoreDuplicate?: boolean
+}
+
+export interface ImportJob {
+  id: string
+  status: 'running' | 'completed' | 'failed'
+  phase: 'reading' | 'attachments' | 'pages' | 'saving' | 'done'
+  source: ImportSource
+  filename: string
+  pagesTotal: number
+  pagesDone: number
+  attachmentsTotal: number
+  attachmentsDone: number
+  spaceId: string
+  spaceSlug: string
+  spaceName: string
+  warnings: string[]
+  error: string
+}
+
+export interface BackupSettings {
+  schedule: 'off' | 'daily' | 'weekly' | 'monthly'
+  time: string
+  weekday: number
+  monthday: number
+  retainCount: number
+  skipIfUnchanged: boolean
+}
+
+export interface BackupFile {
+  filename: string
+  modifiedAt: string
+  sizeBytes: number
+}
+
+export interface BackupListing {
+  backups: BackupFile[]
+  importFiles: BackupFile[]
+}
+
+export interface BackupStatus extends BackupListing {
+  settings: BackupSettings
+  serverTimezone: string
+  status: {
+    lastRunAt: string
+    lastStatus: '' | 'ok' | 'skipped' | 'error'
+    lastMessage: string
+    lastFile: string
+    running: string
+  }
+}
+
+export interface BackupSource {
+  source: 'backup' | 'import' | 'upload'
+  filename: string
+  uploadToken?: string
+}
+
+export interface BackupInspection extends BackupSource {
+  sizeBytes: number
+  manifest: {
+    formatVersion: number
+    createdAt: string
+    stats: { users: number; spaces: number; pages: number; revisions: number; attachments: number; uploadFiles: number }
+  }
+}
+
+export interface RestoreSummary {
+  spacesRestored: number
+  pagesRestored: number
+  pagesRenamed: number
+  attachmentsRestored: number
+  reloginRequired: boolean
+}

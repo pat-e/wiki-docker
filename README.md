@@ -1,6 +1,6 @@
 # wiki-docker
 
-**wiki-docker** is a fast, lightweight, self-hosted personal and team wiki packaged in a single multi-arch Alpine Docker container (~40 MB image, ~13 MiB RAM at idle). It is built with **Go**, **PostgreSQL**, plain **filesystem attachment storage**, and a **TipTap** WYSIWYG editor — no paywalls, no Redis, no Node.js runtime, and no vendor lock-in.
+**wiki-docker** is a fast, lightweight, self-hosted personal and team wiki packaged in a single multi-arch Alpine Docker container (~48 MB image, ~13 MiB RAM at idle). It is built with **Go**, **PostgreSQL**, plain **filesystem attachment storage**, and a **TipTap** WYSIWYG editor — no paywalls, no Redis, no Node.js runtime, and no vendor lock-in.
 
 ## What it does
 
@@ -9,7 +9,7 @@
 - **Live collaborative editing** — Multiple accounts can edit the same page simultaneously with colored named cursors and title sync (powered by Yjs over Go WebSockets, with automatic fallback if WebSockets are blocked).
 - **Per-page visibility & home-friendly auth** — Mark pages **Public** (anonymous read-only when guest mode is enabled), **Members**, or **Private** (with per-account view/edit grants). Supports simple home/LAN passwords by default, with configurable minimum length and special-character rules in Wiki Settings.
 - **Version history, Recycle Bin & Search** — Automatic revision snapshots with 1-click restore, configurable Recycle Bin (**Keep forever**, **30**, **60**, or **90 days**), and instant `Ctrl+K` PostgreSQL full-text & fuzzy search.
-- **Personal Home dashboard & zero lock-in** — **Recently visited**, **Recently worked on**, and **Saved for later** bookmarks with live filtering, plus a configurable right-panel widget (**Edit activity** heatmap, **Quick scratchpad** with *"Save as wiki page"*, **Pinned image**, or **Blank**). Attachments live as regular files under `/data/uploads/`, and any page, space, or the whole wiki exports cleanly to Markdown/HTML/ZIP.
+- **Personal Home dashboard, Confluence import & `.7z` backups** — **Recently visited**, **Recently worked on**, and **Saved for later** bookmarks with live filtering, plus a configurable right-panel widget (**Edit activity** heatmap, **Quick scratchpad**, **Pinned image**, or **Blank**). Import full **Confluence HTML Space Exports** (including large multi-GB archives via `/data/import/`), schedule automated **`.7z` full-wiki backups** with smart skip-if-unchanged & retention rotation, and restore in **Merge** or **Overwrite** mode — or export cleanly to Markdown/HTML/ZIP anytime.
 
 ## Quick start
 

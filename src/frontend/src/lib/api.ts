@@ -3,7 +3,18 @@ import type {
   AppSettings,
   Attachment,
   AuthStatus,
+  BackupFile,
+  BackupInspection,
+  BackupListing,
+  BackupSettings,
+  BackupSource,
+  BackupStatus,
+  RestoreSummary,
   EditActivity,
+  ImportInspection,
+  ImportJob,
+  ImportListing,
+  ImportStartBody,
   PinnedImage,
   Scratchpad,
   Page,
@@ -25,6 +36,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    /** The parsed response body, for errors that carry details. */
+    public data: unknown = null,
   ) {
     super(message)
     this.name = 'ApiError'
@@ -76,7 +89,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     const message =
       (data as { error?: string } | null)?.error ??
       (res.status === 413 ? 'That file is larger than the upload limit' : `Request failed (${res.status})`)
-    throw new ApiError(res.status, message)
+    throw new ApiError(res.status, message, data)
   }
   return data as T
 }
@@ -101,7 +114,24 @@ export interface UpdatePageBody {
   changeNote?: string
 }
 
+export const backupUrl = (filename: string) => `/api/admin/backup/files/${enc(filename)}`
+
 export const api = {
+  backupStatus: () => request<BackupStatus>('GET', '/admin/backup/status'),
+  setupBackups: () => request<BackupListing>('GET', '/setup/backups'),
+  saveBackupSettings: (settings: BackupSettings) =>
+    request<{ settings: BackupSettings }>('PUT', '/admin/backup/settings', settings),
+  runBackup: () => request<BackupFile>('POST', '/admin/backup/run'),
+  deleteBackup: (filename: string) => request('DELETE', `/admin/backup/files/${enc(filename)}`),
+  inspectBackup: (setup: boolean, source: BackupSource | File) => {
+    const body = source instanceof File ? new FormData() : source
+    if (body instanceof FormData && source instanceof File) body.append('file', source)
+    return request<BackupInspection>('POST', setup ? '/setup/restore/inspect' : '/admin/backup/restore/inspect', body)
+  },
+  restoreBackup: (setup: boolean, { source, filename, uploadToken }: BackupSource, mode: 'merge' | 'overwrite') =>
+    request<RestoreSummary>('POST', setup ? '/setup/restore' : '/admin/backup/restore/start', {
+      source, filename, uploadToken, mode,
+    }),
   // Auth
   authStatus: () => request<AuthStatus>('GET', '/auth/status'),
   setup: (b: { siteTitle: string; username: string; email?: string; displayName: string; password: string }) =>
@@ -203,6 +233,19 @@ export const api = {
     return request<{ attachment: Attachment }>('POST', '/attachments', form).then((r) => r.attachment)
   },
   deleteAttachment: (id: string) => request<{ ok: boolean }>('DELETE', `/attachments/${id}`),
+
+  // Imports (admins only)
+  importFiles: () => request<ImportListing>('GET', '/admin/import/files'),
+  inspectImportFile: (filename: string) =>
+    request<ImportInspection>('POST', '/admin/import/confluence/inspect', { source: 'server', filename }),
+  inspectImportUpload: (file: File) => {
+    const form = new FormData()
+    form.append('file', file, file.name)
+    return request<ImportInspection>('POST', '/admin/import/confluence/inspect', form)
+  },
+  startImport: (b: ImportStartBody) => request<{ jobId: string }>('POST', '/admin/import/confluence/start', b),
+  importJob: (id: string, signal?: AbortSignal) =>
+    request<ImportJob>('GET', `/admin/import/jobs/${enc(id)}`, undefined, signal),
 
   // Search
   search: (q: string, signal?: AbortSignal) =>

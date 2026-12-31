@@ -1,5 +1,7 @@
 import { LoaderCircle } from 'lucide-react'
-import { createBrowserRouter, Outlet, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation } from 'react-router-dom'
+import { SettingsPage } from './components/admin/SettingsPage'
+import { settingsHref } from './components/admin/sections'
 import { LoginPage } from './components/auth/LoginPage'
 import { SetupPage } from './components/auth/SetupPage'
 import { HomeView } from './components/home/HomeView'
@@ -25,6 +27,12 @@ function Root() {
   )
 }
 
+/** `/settings` opens the first section, keeping the way back. */
+function SettingsIndex() {
+  const { state } = useLocation()
+  return <Navigate to={settingsHref('general')} replace state={state} />
+}
+
 const router = createBrowserRouter([
   {
     element: <Root />,
@@ -33,6 +41,8 @@ const router = createBrowserRouter([
       { path: '/s/:spaceSlug', element: <SpaceView /> },
       { path: '/s/:spaceSlug/:pageSlug', element: <PageRoute /> },
       { path: '/trash', element: <TrashView /> },
+      { path: '/settings', element: <SettingsIndex /> },
+      { path: '/settings/:section', element: <SettingsPage /> },
       { path: '/p/:pageId', element: <PermalinkRoute /> },
       { path: '*', element: <NotFound /> },
     ],

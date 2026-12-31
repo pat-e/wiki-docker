@@ -32,10 +32,10 @@ LABEL org.opencontainers.image.title="wiki-docker" \
       org.opencontainers.image.documentation="https://github.com/pat-e/wiki-docker#readme" \
       org.opencontainers.image.licenses="MIT"
 
-RUN apk add --no-cache ca-certificates tzdata wget su-exec \
+RUN apk add --no-cache ca-certificates tzdata wget su-exec 7zip \
     && addgroup -g 1000 -S wiki \
     && adduser -u 1000 -S -D -H -G wiki wiki \
-    && mkdir -p /data/uploads \
+    && mkdir -p /data/uploads /data/import /data/backup \
     && chown -R 1000:1000 /data
 
 COPY --from=backend-builder /out/wiki /usr/local/bin/wiki
@@ -50,17 +50,20 @@ if [ "$(id -u)" != "0" ]; then
 fi
 
 # Started as root: make the data directory writable for PUID:PGID, then drop
-# privileges. Only the data dir itself and uploads/ are touched, so other
-# content below it (such as a database volume) keeps its ownership.
+# privileges. Only the data dir itself and uploads/, import/ and backup/ are
+# touched, so other content below it (such as a database volume) keeps its
+# ownership.
 PUID="${PUID:-1000}"
 PGID="${PGID:-1000}"
 DATA_DIR="${DATA_DIR:-/data}"
 
-mkdir -p "$DATA_DIR/uploads" || echo "entrypoint: warning: cannot create $DATA_DIR/uploads" >&2
-{
-    find "$DATA_DIR" -maxdepth 0 \( ! -user "$PUID" -o ! -group "$PGID" \) -exec chown "$PUID:$PGID" {} +
-    find "$DATA_DIR/uploads" \( ! -user "$PUID" -o ! -group "$PGID" \) -exec chown -h "$PUID:$PGID" {} +
-} || echo "entrypoint: warning: could not adjust ownership of $DATA_DIR" >&2
+find "$DATA_DIR" -maxdepth 0 \( ! -user "$PUID" -o ! -group "$PGID" \) -exec chown "$PUID:$PGID" {} + \
+    || echo "entrypoint: warning: could not adjust ownership of $DATA_DIR" >&2
+for dir in "$DATA_DIR/uploads" "$DATA_DIR/import" "$DATA_DIR/backup"; do
+    mkdir -p "$dir" || echo "entrypoint: warning: cannot create $dir" >&2
+    find "$dir" \( ! -user "$PUID" -o ! -group "$PGID" \) -exec chown -h "$PUID:$PGID" {} + \
+        || echo "entrypoint: warning: could not adjust ownership of $dir" >&2
+done
 
 exec su-exec "$PUID:$PGID" "$@"
 EOF

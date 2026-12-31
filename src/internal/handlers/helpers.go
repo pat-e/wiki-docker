@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 	"unicode/utf8"
 
@@ -16,19 +17,25 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/pat-e/wiki-docker/internal/backup"
 	"github.com/pat-e/wiki-docker/internal/collab"
 	"github.com/pat-e/wiki-docker/internal/config"
+	"github.com/pat-e/wiki-docker/internal/importer"
 	"github.com/pat-e/wiki-docker/internal/models"
 )
 
 type Handler struct {
-	DB     *pgxpool.Pool
-	Cfg    config.Config
-	Collab *collab.Hub
+	DB          *pgxpool.Pool
+	Cfg         config.Config
+	Collab      *collab.Hub
+	Imports     *importer.Service
+	Backups     *backup.Service
+	RestoreGate sync.RWMutex
 }
 
 func New(pool *pgxpool.Pool, cfg config.Config) *Handler {
-	return &Handler{DB: pool, Cfg: cfg, Collab: collab.NewHub()}
+	imports := importer.NewService(pool, cfg.DataDir, importer.Options{Slugify: slugify, PageTreeLock: lockPageTree})
+	return &Handler{DB: pool, Cfg: cfg, Collab: collab.NewHub(), Imports: imports, Backups: backup.New(pool, cfg.DataDir, lockSetup, lockPageTree)}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

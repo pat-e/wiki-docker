@@ -14,7 +14,6 @@ import (
 
 	"github.com/pat-e/wiki-docker/internal/config"
 	"github.com/pat-e/wiki-docker/internal/db"
-	"github.com/pat-e/wiki-docker/internal/handlers"
 	"github.com/pat-e/wiki-docker/internal/server"
 )
 
@@ -23,6 +22,11 @@ func main() {
 
 	if err := os.MkdirAll(filepath.Join(cfg.DataDir, "uploads"), 0o755); err != nil {
 		log.Fatalf("failed to create uploads directory under %s: %v", cfg.DataDir, err)
+	}
+	for _, dir := range []string{"import", "backup"} {
+		if err := os.MkdirAll(filepath.Join(cfg.DataDir, dir), 0o755); err != nil {
+			log.Printf("warning: cannot create %s directory under %s: %v", dir, cfg.DataDir, err)
+		}
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -38,9 +42,10 @@ func main() {
 		log.Fatalf("database migration failed: %v", err)
 	}
 
+	app := server.New(pool, cfg)
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           server.New(pool, cfg),
+		Handler:           app,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
@@ -52,10 +57,11 @@ func main() {
 	}()
 
 	var background sync.WaitGroup
-	background.Add(1)
+	background.Add(2)
+	go func() { defer background.Done(); app.StartScheduler(ctx) }()
 	go func() {
 		defer background.Done()
-		purgeTrash(ctx, handlers.New(pool, cfg))
+		purgeTrash(ctx, app)
 	}()
 
 	<-ctx.Done()
@@ -63,12 +69,14 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	_ = srv.Shutdown(shutdownCtx)
+	// An unfinished import is rolled back and removes its files.
+	app.Close()
 	// A purge that has just committed still has files to remove.
 	background.Wait()
 }
 
 // purgeTrash empties the recycle bin of expired pages, once after startup and then every hour until ctx ends.
-func purgeTrash(ctx context.Context, h *handlers.Handler) {
+func purgeTrash(ctx context.Context, h *server.Server) {
 	ticker := time.NewTicker(1 * time.Hour)
 	defer ticker.Stop()
 	for {

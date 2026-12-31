@@ -1,4 +1,4 @@
-import { ArrowDownAZ, ChevronsUpDown, GripVertical, House, PanelLeftClose, Plus, Search, Settings2, Trash2 } from 'lucide-react'
+import { ArrowDownAZ, ArrowLeft, ChevronsUpDown, GripVertical, House, PanelLeftClose, Plus, Search, Settings2, Trash2 } from 'lucide-react'
 import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
@@ -6,8 +6,9 @@ import { api } from '@/lib/api'
 import { currentWork, myWork } from '@/lib/myWork'
 import type { SortMode } from '@/lib/types'
 import { cx, modKey, spaceHref } from '@/lib/utils'
+import { SETTINGS_GROUPS, settingsHref, useSettingsNav } from '../admin/sections'
 import { Kbd, Skeleton } from '../ui/Bits'
-import { IconButton } from '../ui/Button'
+import { Button, IconButton } from '../ui/Button'
 import { useFeedback } from '../ui/Feedback'
 import { Menu, MenuItem, MenuSeparator } from '../ui/Menu'
 import { PageTree } from './PageTree'
@@ -15,7 +16,64 @@ import { PageTree } from './PageTree'
 const rowClass = 'flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-muted hover:bg-sunken hover:text-ink'
 
 export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
-  const { user, settings } = useApp()
+  const { user } = useApp()
+  const { inSettings } = useSettingsNav()
+  return (
+    <div className="flex h-full flex-col">
+      <SidebarHeader onCollapse={onCollapse} />
+      {inSettings && user?.role === 'admin' ? <AdminNav /> : <WikiNav />}
+    </div>
+  )
+}
+
+function SidebarHeader({ onCollapse }: { onCollapse: () => void }) {
+  const { settings } = useApp()
+  return (
+    <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-4">
+      <Link to="/" className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+        <img src="/favicon.svg" alt="" className="size-5" />
+        <span className="truncate">{settings.siteTitle}</span>
+      </Link>
+      <IconButton label="Hide sidebar" onClick={onCollapse}>
+        <PanelLeftClose size={16} />
+      </IconButton>
+    </div>
+  )
+}
+
+function AdminNav() {
+  const { section, linkState, exitSettings } = useSettingsNav()
+  return (
+    <>
+      <div className="shrink-0 px-2 pb-3">
+        <Button className="w-full" onClick={exitSettings}>
+          <ArrowLeft size={15} /> Exit settings
+        </Button>
+      </div>
+      <nav aria-label="Administration" className="min-h-0 flex-1 overflow-y-auto border-t px-2 pt-3 pb-6">
+        {SETTINGS_GROUPS.map((group) => (
+          <div key={group.label} className="space-y-px pb-3">
+            <h2 className="px-2 pb-1 text-xs font-medium tracking-wide text-faint uppercase">{group.label}</h2>
+            {group.sections.map((item) => (
+              <Link
+                key={item.id}
+                to={settingsHref(item.id)}
+                state={linkState}
+                aria-current={section?.id === item.id ? 'page' : undefined}
+                className={cx(rowClass, section?.id === item.id && 'bg-sunken text-ink')}
+              >
+                <item.icon size={15} /> {item.label}
+              </Link>
+            ))}
+          </div>
+        ))}
+      </nav>
+    </>
+  )
+}
+
+function WikiNav() {
+  const { user } = useApp()
   const { pathname, search } = useLocation()
   const spaceRoute = useMatch('/s/:spaceSlug/:pageSlug?')
   const permalink = useMatch('/p/:id')
@@ -24,17 +82,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const { spaces, currentSpace, tree, openDialog } = useWiki()
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 pr-2 pl-4">
-        <Link to="/" className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
-          <img src="/favicon.svg" alt="" className="size-5" />
-          <span className="truncate">{settings.siteTitle}</span>
-        </Link>
-        <IconButton label="Hide sidebar" onClick={onCollapse}>
-          <PanelLeftClose size={16} />
-        </IconButton>
-      </div>
-
+    <>
       <div className="space-y-px px-2 pb-3">
         <Link to="/" className={cx(rowClass, pathname === '/' && !user && 'bg-sunken text-ink')}>
           <House size={15} /> Home
@@ -108,7 +156,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           )}
         </div>
       </div>
-    </div>
+    </>
   )
 }
 

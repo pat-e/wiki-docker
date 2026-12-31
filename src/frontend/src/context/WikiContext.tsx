@@ -17,7 +17,6 @@ import { pageHref, permalink, readStorage, writeStorage } from '@/lib/utils'
 export type WikiDialog =
   | { type: 'search' }
   | { type: 'account' }
-  | { type: 'admin' }
   | { type: 'space'; space?: Space }
   | { type: 'new-page'; spaceId?: string; parentId?: string | null }
   | { type: 'move'; page: Page }

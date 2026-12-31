@@ -42,8 +42,8 @@ services:
       DB_NAME: wiki
       DB_SSLMODE: disable
     volumes:
-      # Uploaded images and file attachments live here on plain disk (never inside Postgres)
-      - ./data/uploads:/data/uploads
+      # Wiki data directory on plain disk: uploads/, import/ (Confluence/backup archives), backup/ (.7z backups)
+      - ./data/wiki:/data
 
   postgres:
     image: postgres:18-alpine

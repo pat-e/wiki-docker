@@ -10,12 +10,14 @@ import { Avatar } from '../ui/Bits'
 import { Button, IconButton } from '../ui/Button'
 import { useFeedback } from '../ui/Feedback'
 import { Menu, MenuItem, MenuSeparator } from '../ui/Menu'
+import { settingsHref, useSettingsNav } from '../admin/sections'
 import { CreateButton } from './CreateButton'
 import { ThemeToggle } from './ThemeToggle'
 
 export function Topbar({ sidebarHidden, onToggleSidebar }: { sidebarHidden: boolean; onToggleSidebar: () => void }) {
   const { user, setLoginOpen } = useApp()
   const { openDialog } = useWiki()
+  const { inSettings, openSettings } = useSettingsNav()
   return (
     <header className="topbar flex h-12 shrink-0 items-center gap-1 border-b pr-3 pl-2 lg:pl-4">
       <IconButton label="Show sidebar" onClick={onToggleSidebar} className={cx(!sidebarHidden && 'lg:hidden')}>
@@ -27,6 +29,17 @@ export function Topbar({ sidebarHidden, onToggleSidebar }: { sidebarHidden: bool
         <Search size={16} />
       </IconButton>
       <ThemeToggle />
+      {user?.role === 'admin' && (
+        <IconButton
+          label="Wiki settings"
+          active={inSettings}
+          aria-pressed={undefined}
+          aria-current={inSettings ? 'page' : undefined}
+          onClick={openSettings}
+        >
+          <Settings size={16} />
+        </IconButton>
+      )}
       {user ? (
         <UserMenu />
       ) : (
@@ -44,11 +57,41 @@ function Breadcrumbs() {
   const space = spaces?.find((s) => s.slug === match?.params.spaceSlug)
   const onTrash = !!useMatch('/trash')
   const onPage = !!match?.params['*']
+  const { inSettings, section, linkState } = useSettingsNav()
+  const isAdmin = useApp().user?.role === 'admin'
 
   return (
     <nav aria-label="Breadcrumb" className="min-w-0 flex-1 px-1">
       <ol className="flex items-center gap-1 text-[13px] text-muted">
-        {space ? (
+        {inSettings ? (
+          <>
+            <li className="shrink-0">
+              {isAdmin ? (
+                <Link
+                  to={settingsHref('general')}
+                  state={linkState}
+                  className="block rounded px-1 py-0.5 hover:bg-sunken hover:text-ink"
+                >
+                  Wiki settings
+                </Link>
+              ) : (
+                <span className="px-1">Wiki settings</span>
+              )}
+            </li>
+            {isAdmin && section && (
+              <>
+                <li aria-hidden className="shrink-0 text-faint">
+                  <ChevronRight size={13} />
+                </li>
+                <li className="min-w-0">
+                  <span aria-current="page" className="block truncate px-1 text-ink">
+                    {section.label}
+                  </span>
+                </li>
+              </>
+            )}
+          </>
+        ) : space ? (
           <>
             <li className={cx('min-w-0 max-w-44', onPage && 'max-sm:hidden')}>
               <Link to={spaceHref(space.slug)} className="block truncate rounded px-1 py-0.5 hover:bg-sunken hover:text-ink">
@@ -92,6 +135,7 @@ function Breadcrumbs() {
 function UserMenu() {
   const { user, signedOut } = useApp()
   const { openDialog } = useWiki()
+  const { inSettings, openSettings } = useSettingsNav()
   const { confirm, toastError } = useFeedback()
   if (!user) return null
 
@@ -145,7 +189,9 @@ function UserMenu() {
               Your account
             </MenuItem>
             {user.role === 'admin' && (
-              <MenuItem icon={<Settings size={15} />} onSelect={pick(() => openDialog({ type: 'admin' }))}>
+              <MenuItem icon={<Settings size={15} />} onSelect={pick(() => {
+                  if (!inSettings) openSettings()
+                })}>
                 Wiki settings
               </MenuItem>
             )}

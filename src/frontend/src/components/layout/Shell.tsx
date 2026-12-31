@@ -4,7 +4,6 @@ import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { cx, readStorage, writeStorage } from '@/lib/utils'
 import { AccountModal } from '../auth/AccountModal'
-import { AdminModal } from '../auth/AdminModal'
 import { LoginModal } from '../auth/LoginModal'
 import { MovePageModal } from '../page/MovePageModal'
 import { NewPageModal } from '../page/NewPageModal'
@@ -79,8 +78,6 @@ function Dialogs() {
       return <SearchModal onClose={closeDialog} />
     case 'account':
       return <AccountModal onClose={closeDialog} />
-    case 'admin':
-      return <AdminModal onClose={closeDialog} />
     case 'space':
       return <SpaceModal space={dialog.space} onClose={closeDialog} />
     case 'new-page':
