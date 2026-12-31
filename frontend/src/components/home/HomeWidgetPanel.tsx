@@ -1,5 +1,5 @@
 import { CalendarDays, Image, LayoutGrid, NotebookPen, SquareDashed } from 'lucide-react'
-import { HOME_WIDGETS, setHomeWidget, useHomeWidget } from '@/lib/homeWidget'
+import { HOME_WIDGETS, setHomeWidget, type HomeWidget } from '@/lib/homeWidget'
 import { IconButton } from '../ui/Button'
 import { Menu, MenuItem } from '../ui/Menu'
 import { ActivityHeatmap } from './ActivityHeatmap'
@@ -8,8 +8,7 @@ import { QuickScratchpad } from './QuickScratchpad'
 
 const icons = { blank: SquareDashed, heatmap: CalendarDays, scratchpad: NotebookPen, image: Image }
 
-export function HomeWidgetPanel() {
-  const widget = useHomeWidget()
+export function HomeWidgetPanel({ widget }: { widget: HomeWidget }) {
   const picker = (
     <Menu
       label="Home right panel"
@@ -40,7 +39,7 @@ export function HomeWidgetPanel() {
     </Menu>
   )
 
-  if (widget === 'blank') return <div className="flex justify-end">{picker}</div>
+  if (widget === 'blank') return picker
 
   return (
     <section aria-labelledby="home-widget">

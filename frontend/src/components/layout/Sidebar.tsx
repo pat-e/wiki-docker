@@ -1,5 +1,5 @@
 import { ArrowDownAZ, ChevronsUpDown, GripVertical, House, PanelLeftClose, Plus, Search, Settings2, Trash2 } from 'lucide-react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { api } from '@/lib/api'
@@ -17,6 +17,9 @@ const rowClass = 'flex h-8 w-full items-center gap-2.5 rounded-md px-2 text-mute
 export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const { user, settings } = useApp()
   const { pathname, search } = useLocation()
+  const spaceRoute = useMatch('/s/:spaceSlug/:pageSlug?')
+  const permalink = useMatch('/p/:id')
+  const inSpace = !!(spaceRoute || permalink)
   const active = pathname === '/' && user ? currentWork(search) : null
   const { spaces, currentSpace, tree, openDialog } = useWiki()
 
@@ -48,7 +51,7 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
         )}
       </div>
 
-      {user && (
+      {!inSpace && user && (
         <nav aria-label="My work" className="space-y-px px-2 pb-3">
           <h2 className="px-2 pb-1 text-xs font-medium tracking-wide text-faint uppercase">My work</h2>
           {myWork.map((item) => (
@@ -65,24 +68,20 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
       )}
 
       <div className="flex min-h-0 flex-1 flex-col border-t pt-3">
-        <SpaceSwitcher />
-        {currentSpace && (
-          <div className="flex h-8 shrink-0 items-center gap-1 pr-2 pl-4">
-            <span className="flex-1 text-xs font-medium text-faint">Pages</span>
-            {user && <SortToggle spaceId={currentSpace.id} mode={currentSpace.sortMode} />}
+        {inSpace ? (
+          <SpaceHeader />
+        ) : (
+          <div className="flex h-7 shrink-0 items-center justify-between pr-2 pl-4">
+            <h2 className="text-xs font-medium tracking-wide text-faint uppercase">Spaces</h2>
             {user && (
-              <IconButton
-                label="New page in this space"
-                size="xs"
-                onClick={() => openDialog({ type: 'new-page', spaceId: currentSpace.id, parentId: null })}
-              >
+              <IconButton label="New space" size="xs" onClick={() => openDialog({ type: 'space' })}>
                 <Plus size={15} />
               </IconButton>
             )}
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-6">
-          {(!spaces || (currentSpace && !tree)) && (
+          {(!spaces || (inSpace && currentSpace && !tree)) && (
             <div className="space-y-2 px-2 pt-2">
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-1/2" />
@@ -94,10 +93,48 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
               {user ? 'Create a space to start adding pages.' : 'No public pages yet.'}
             </p>
           )}
-          {currentSpace && tree && <PageTree key={currentSpace.id} space={currentSpace} tree={tree} />}
+          {inSpace ? (
+            currentSpace && tree && <PageTree key={currentSpace.id} space={currentSpace} tree={tree} />
+          ) : (
+            <nav aria-label="Spaces" className="space-y-px">
+              {spaces?.map((space) => (
+                <Link key={space.id} to={spaceHref(space.slug)} className={rowClass} title={space.name}>
+                  <span className="shrink-0 text-base leading-none">{space.icon}</span>
+                  <span className="flex-1 truncate">{space.name}</span>
+                  <span className="text-xs text-faint">{space.pageCount ?? 0}</span>
+                </Link>
+              ))}
+            </nav>
+          )}
         </div>
       </div>
     </div>
+  )
+}
+
+function SpaceHeader() {
+  const { user } = useApp()
+  const { currentSpace, openDialog } = useWiki()
+
+  return (
+    <>
+      <SpaceSwitcher />
+      {currentSpace && (
+        <div className="flex h-8 shrink-0 items-center gap-1 pr-2 pl-4">
+          <span className="flex-1 text-xs font-medium text-faint">Pages</span>
+          {user && <SortToggle spaceId={currentSpace.id} mode={currentSpace.sortMode} />}
+          {user && (
+            <IconButton
+              label="New page in this space"
+              size="xs"
+              onClick={() => openDialog({ type: 'new-page', spaceId: currentSpace.id, parentId: null })}
+            >
+              <Plus size={15} />
+            </IconButton>
+          )}
+        </div>
+      )}
+    </>
   )
 }
 
