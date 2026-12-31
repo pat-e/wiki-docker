@@ -8,7 +8,7 @@ import { PasswordField } from './PasswordField'
 
 export function SetupPage() {
   const { boot } = useApp()
-  const [form, setForm] = useState({ siteTitle: 'Wiki', username: '', email: '', displayName: '', password: '' })
+  const [form, setForm] = useState({ siteTitle: 'Wiki', username: '', displayName: '', password: '' })
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -42,7 +42,6 @@ export function SetupPage() {
           <Field label="Admin username" {...bind('username')} autoComplete="username" autoCapitalize="none" required />
           <Field label="Display name" {...bind('displayName')} autoComplete="name" placeholder="Same as username" />
         </div>
-        <Field label="Email" type="email" {...bind('email')} autoComplete="email" required />
         <PasswordField label="Password" {...bind('password')} required />
         <FormError>{error}</FormError>
         <Button type="submit" variant="primary" loading={busy} className="w-full">

@@ -205,7 +205,7 @@ function UsersTab() {
                 {u.id === me?.id && <span className="font-normal text-faint"> (you)</span>}
               </p>
               <p className="truncate text-[13px] text-muted">
-                {u.username} · {u.email}
+                {u.email ? `${u.username} · ${u.email}` : u.username}
               </p>
             </div>
             <span className="text-[13px] text-muted">{u.role === 'admin' ? 'Admin' : 'Editor'}</span>
@@ -286,7 +286,13 @@ function UserForm({
           required
         />
         <Field label="Display name" value={form.displayName} onChange={(e) => set({ displayName: e.target.value })} />
-        <Field label="Email" type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} required />
+        <Field
+          label="Email (optional)"
+          type="email"
+          value={form.email}
+          onChange={(e) => set({ email: e.target.value })}
+          placeholder="Informational only"
+        />
         <div>
           <label htmlFor="user-role" className="mb-1 block text-[13px] font-medium">
             Role

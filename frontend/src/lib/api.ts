@@ -99,7 +99,7 @@ export interface UpdatePageBody {
 export const api = {
   // Auth
   authStatus: () => request<AuthStatus>('GET', '/auth/status'),
-  setup: (b: { siteTitle: string; username: string; email: string; displayName: string; password: string }) =>
+  setup: (b: { siteTitle: string; username: string; email?: string; displayName: string; password: string }) =>
     request<{ user: User }>('POST', '/auth/setup', b).then((r) => r.user),
   login: (identifier: string, password: string) =>
     request<{ user: User }>('POST', '/auth/login', { identifier, password }).then((r) => r.user),

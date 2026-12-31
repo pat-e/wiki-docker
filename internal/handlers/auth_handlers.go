@@ -61,8 +61,8 @@ func (h *Handler) AuthSetup(w http.ResponseWriter, r *http.Request) {
 		req.DisplayName = req.Username
 	}
 	settings, _ := h.LoadSettings(r.Context())
-	if req.Username == "" || req.Email == "" {
-		writeError(w, http.StatusBadRequest, "username and email are required")
+	if req.Username == "" {
+		writeError(w, http.StatusBadRequest, "username is required")
 		return
 	}
 	if err := validatePassword(req.Password, settings.PasswordMinLength, settings.PasswordRequireSpecial); err != nil {
@@ -190,7 +190,7 @@ func (h *Handler) AuthLogin(w http.ResponseWriter, r *http.Request) {
 	err := h.DB.QueryRow(r.Context(), `
 		SELECT id, username, email, display_name, role, password_hash, created_at, updated_at
 		FROM users
-		WHERE lower(username) = $1 OR lower(email) = $1
+		WHERE lower(username) = $1 OR (email <> '' AND lower(email) = $1)
 	`, id).Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Role, &passHash, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) || !auth.VerifyPassword(passHash, req.Password) {
 		writeError(w, http.StatusUnauthorized, "invalid credentials")
@@ -265,7 +265,7 @@ func (h *Handler) UpdateMe(w http.ResponseWriter, r *http.Request) {
 		displayName = strings.TrimSpace(*req.DisplayName)
 	}
 	email := user.Email
-	if req.Email != nil && strings.TrimSpace(*req.Email) != "" {
+	if req.Email != nil {
 		email = strings.ToLower(strings.TrimSpace(*req.Email))
 	}
 
@@ -381,8 +381,8 @@ func (h *Handler) CreateUser(w http.ResponseWriter, r *http.Request) {
 		req.Role = "editor"
 	}
 	settings, _ := h.LoadSettings(r.Context())
-	if req.Username == "" || req.Email == "" {
-		writeError(w, http.StatusBadRequest, "username and email are required")
+	if req.Username == "" {
+		writeError(w, http.StatusBadRequest, "username is required")
 		return
 	}
 	if err := validatePassword(req.Password, settings.PasswordMinLength, settings.PasswordRequireSpecial); err != nil {
@@ -447,7 +447,7 @@ func (h *Handler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	if req.DisplayName != nil && strings.TrimSpace(*req.DisplayName) != "" {
 		cur.DisplayName = strings.TrimSpace(*req.DisplayName)
 	}
-	if req.Email != nil && strings.TrimSpace(*req.Email) != "" {
+	if req.Email != nil {
 		cur.Email = strings.ToLower(strings.TrimSpace(*req.Email))
 	}
 	if req.Role != nil && (*req.Role == "admin" || *req.Role == "editor") {

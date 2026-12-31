@@ -135,7 +135,7 @@ function UserMenu() {
           <>
             <div className="px-2.5 py-1.5">
               <p className="truncate font-medium">{user.displayName}</p>
-              <p className="truncate text-[13px] text-muted">{user.email}</p>
+              <p className="truncate text-[13px] text-muted">{user.email || `@${user.username}`}</p>
             </div>
             <MenuSeparator />
             <MenuItem icon={<UserRound size={15} />} onSelect={pick(() => openDialog({ type: 'account' }))}>

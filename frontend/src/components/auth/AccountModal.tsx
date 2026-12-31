@@ -36,7 +36,13 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
       <form onSubmit={submit} className="space-y-4">
         <Field label="Username" value={user?.username ?? ''} disabled readOnly />
         <Field label="Display name" value={displayName} onChange={(e) => setDisplayName(e.target.value)} required />
-        <Field label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <Field
+          label="Email (optional)"
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Informational only"
+        />
         <fieldset className="space-y-4 border-t pt-4">
           <legend className="sr-only">Change password</legend>
           <PasswordField
