@@ -37,6 +37,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     defaultVisibility: 'authenticated',
     passwordMinLength: 1,
     passwordRequireSpecial: false,
+    trashRetentionDays: 0,
   })
   const [loginOpen, setLoginOpen] = useState(false)
 

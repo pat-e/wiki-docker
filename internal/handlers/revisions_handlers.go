@@ -147,14 +147,18 @@ func (h *Handler) RestoreRevision(w http.ResponseWriter, r *http.Request) {
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
 
-	_, err = tx.Exec(r.Context(), `
+	tag, err := tx.Exec(r.Context(), `
 		UPDATE pages
 		SET title = $1, content_json = $2::jsonb, content_html = $3, content_text = $4,
 		    version = $5, updated_by = $6, updated_at = NOW()
-		WHERE id = $7
+		WHERE id = $7 AND deleted_at IS NULL
 	`, revTitle, string(revJSON), revHTML, revText, nextVersion, user.ID, pageID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to restore page")
+		return
+	}
+	if tag.RowsAffected() == 0 { // moved to the recycle bin since the check above
+		writeError(w, http.StatusNotFound, "page not found")
 		return
 	}
 

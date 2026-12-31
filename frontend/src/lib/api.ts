@@ -12,6 +12,7 @@ import type {
   SearchResult,
   SortMode,
   Space,
+  TrashItem,
   User,
   Visibility,
 } from './types'
@@ -149,6 +150,13 @@ export const api = {
     id: string,
     b: { visibility: Visibility; permissions: Pick<PagePermission, 'userId' | 'canEdit'>[] },
   ) => request<{ page: Page }>('PUT', `/pages/${id}/permissions`, b).then((r) => r.page),
+
+  // Recycle bin
+  trash: () => request<{ items: TrashItem[]; retentionDays: number }>('GET', '/trash'),
+  restoreTrashed: (id: string) =>
+    request<{ page: PageSummary; restored: number }>('POST', `/trash/${id}/restore`),
+  deleteTrashed: (id: string) => request<{ ok: boolean; deleted: number }>('DELETE', `/trash/${id}`),
+  emptyTrash: () => request<{ ok: boolean; deleted: number }>('DELETE', '/trash'),
 
   // Revisions
   revisions: (id: string) =>

@@ -12,6 +12,8 @@ import { Field, FormError, Switch } from '../ui/Field'
 import { Modal } from '../ui/Modal'
 import { PasswordField } from './PasswordField'
 
+const RETENTION_DAYS = [30, 60, 90]
+
 const TABS = [
   { id: 'general', label: 'General' },
   { id: 'users', label: 'Users' },
@@ -54,6 +56,11 @@ function GeneralTab() {
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+
+  // The API accepts any number of days, so the current value may not be one of ours.
+  const retentionOptions = [...new Set([...RETENTION_DAYS, settings.trashRetentionDays])]
+    .filter((days) => days > 0)
+    .sort((a, b) => a - b)
 
   const update = (patch: Partial<typeof draft>) => {
     setDraft((d) => ({ ...d, ...patch }))
@@ -99,6 +106,30 @@ function GeneralTab() {
             </option>
           ))}
         </select>
+      </div>
+      <div>
+        <label htmlFor="trash-retention" className="mb-1 block font-medium">
+          Recycle bin
+        </label>
+        <select
+          id="trash-retention"
+          className="field"
+          aria-describedby="trash-retention-hint"
+          value={draft.trashRetentionDays}
+          onChange={(e) => update({ trashRetentionDays: Number(e.target.value) })}
+        >
+          <option value={0}>Keep deleted pages forever</option>
+          {retentionOptions.map((days) => (
+            <option key={days} value={days}>
+              Auto-delete after {days} {days === 1 ? 'day' : 'days'}
+            </option>
+          ))}
+        </select>
+        <p id="trash-retention-hint" className="mt-1 text-[13px] text-muted">
+          {draft.trashRetentionDays > 0
+            ? 'Also applies to pages that are in the recycle bin already. They can’t be recovered afterwards.'
+            : 'Pages stay in the recycle bin until someone deletes them permanently.'}
+        </p>
       </div>
       <fieldset className="space-y-4 border-t pt-5">
         <legend className="float-left mb-4 w-full font-semibold">Password rules</legend>

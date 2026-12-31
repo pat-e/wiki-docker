@@ -1,5 +1,6 @@
 import { Ellipsis, FileCode, FileDown, FolderInput, History, Link2, Pencil, Plus, Shield, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { api, exportUrl } from '@/lib/api'
 import type { Page } from '@/lib/types'
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export function PageActions({ page, onEdit, onOpenAccess, onOpenHistory }: Props) {
+  const { trashRetentionDays: days } = useApp().settings
   const { tree, refresh, openDialog } = useWiki()
   const { confirm, toast, toastError } = useFeedback()
   const navigate = useNavigate()
@@ -24,18 +26,22 @@ export function PageActions({ page, onEdit, onOpenAccess, onOpenHistory }: Props
     const node = tree && findNode(tree, page.id)
     const below = node ? countNodes(node.children) : 0
     const ok = await confirm({
-      title: `Delete “${page.title}”?`,
-      body:
-        below > 0 ? (
-          <>
-            This also deletes{' '}
-            <strong className="font-semibold text-ink">{below === 1 ? 'its subpage' : `all ${below} pages below it`}</strong>
-            , including attachments and version history. Move them elsewhere first if you want to keep them. This can’t be undone.
-          </>
-        ) : (
-          'The page, its attachments and its version history are permanently deleted. This can’t be undone.'
-        ),
-      confirmLabel: below > 0 ? `Delete ${below + 1} pages` : 'Delete page',
+      title: 'Move to recycle bin?',
+      body: (
+        <>
+          <strong className="font-semibold text-ink">{page.title}</strong>
+          {below > 0 && (
+            <>
+              {' '}
+              and{' '}
+              <strong className="font-semibold text-ink">{below === 1 ? 'its subpage' : `all ${below} pages below it`}</strong>
+            </>
+          )}{' '}
+          will no longer be visible in the wiki. You can restore {below > 0 ? 'them' : 'it'} later from the Recycle bin
+          {days > 0 && `, within ${days === 1 ? 'one day' : `${days} days`}`}.
+        </>
+      ),
+      confirmLabel: below > 0 ? `Move ${below + 1} pages` : 'Move to recycle bin',
       danger: true,
     })
     if (!ok) return
@@ -44,7 +50,7 @@ export function PageActions({ page, onEdit, onOpenAccess, onOpenHistory }: Props
       const parent = page.breadcrumbs.at(-2)
       navigate(parent ? pageHref(page.spaceSlug, parent.slug) : spaceHref(page.spaceSlug), { replace: true })
       refresh()
-      toast(`Deleted “${page.title}”`)
+      toast(`Moved “${page.title}” to the recycle bin`, { label: 'View', onClick: () => navigate('/trash') })
     } catch (err) {
       toastError(err)
     }

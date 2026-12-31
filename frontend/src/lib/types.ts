@@ -24,6 +24,8 @@ export interface AppSettings {
   /** 1–72, the most bcrypt can hash */
   passwordMinLength: number
   passwordRequireSpecial: boolean
+  /** Days until deleted pages are purged; 0 keeps them forever. */
+  trashRetentionDays: number
 }
 
 export interface AuthStatus {
@@ -146,6 +148,22 @@ export interface PageRevision {
   createdBy?: string
   createdByName?: string
   createdAt: string
+}
+
+export interface TrashItem {
+  id: string
+  spaceId: string
+  spaceName: string
+  spaceIcon: string
+  title: string
+  /** Set when the parent is in the recycle bin too, but was deleted separately. */
+  parentTitle?: string
+  /** Deleted pages below this one. */
+  childCount: number
+  deletedAt: string
+  deletedByName?: string
+  /** Missing when deleted pages are kept forever. */
+  expiresAt?: string
 }
 
 export interface SearchResult {

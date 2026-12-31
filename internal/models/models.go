@@ -25,6 +25,7 @@ type AppSettings struct {
 	DefaultVisibility      string `json:"defaultVisibility"` // "public" | "authenticated" | "private"
 	PasswordMinLength      int    `json:"passwordMinLength"`
 	PasswordRequireSpecial bool   `json:"passwordRequireSpecial"`
+	TrashRetentionDays     int    `json:"trashRetentionDays"` // 0 keeps deleted pages forever
 }
 
 type Space struct {
@@ -140,6 +141,20 @@ type Attachment struct {
 	UploadedBy   *string   `json:"uploadedBy,omitempty"`
 	UploadedName string    `json:"uploadedByName,omitempty"`
 	CreatedAt    time.Time `json:"createdAt"`
+}
+
+// TrashItem is a deleted page together with the deleted pages below it.
+type TrashItem struct {
+	ID            string     `json:"id"`
+	SpaceID       string     `json:"spaceId"`
+	SpaceName     string     `json:"spaceName"`
+	SpaceIcon     string     `json:"spaceIcon"`
+	Title         string     `json:"title"`
+	ParentTitle   string     `json:"parentTitle,omitempty"` // set when the parent is in the recycle bin too
+	ChildCount    int        `json:"childCount"`
+	DeletedAt     time.Time  `json:"deletedAt"`
+	DeletedByName string     `json:"deletedByName,omitempty"`
+	ExpiresAt     *time.Time `json:"expiresAt,omitempty"` // unset when deleted pages are kept forever
 }
 
 type SearchResult struct {

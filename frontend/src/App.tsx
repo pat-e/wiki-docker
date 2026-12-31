@@ -5,6 +5,7 @@ import { SetupPage } from './components/auth/SetupPage'
 import { HomeView } from './components/home/HomeView'
 import { SpaceView } from './components/home/SpaceView'
 import { Shell } from './components/layout/Shell'
+import { TrashView } from './components/trash/TrashView'
 import { PageRoute, PermalinkRoute } from './components/page/PageRoute'
 import { NotFound } from './components/page/PageProblem'
 import { Button } from './components/ui/Button'
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
       { path: '/', element: <HomeView /> },
       { path: '/s/:spaceSlug', element: <SpaceView /> },
       { path: '/s/:spaceSlug/:pageSlug', element: <PageRoute /> },
+      { path: '/trash', element: <TrashView /> },
       { path: '/p/:pageId', element: <PermalinkRoute /> },
       { path: '*', element: <NotFound /> },
     ],

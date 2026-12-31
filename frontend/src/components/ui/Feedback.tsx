@@ -15,8 +15,13 @@ interface ConfirmOptions {
   requireText?: string
 }
 
+interface ToastAction {
+  label: string
+  onClick: () => void
+}
+
 interface Feedback {
-  toast: (message: string) => void
+  toast: (message: string, action?: ToastAction) => void
   toastError: (err: unknown) => void
   confirm: (options: ConfirmOptions) => Promise<boolean>
 }
@@ -33,6 +38,7 @@ interface Toast {
   id: number
   message: string
   error: boolean
+  action?: ToastAction
 }
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
@@ -43,17 +49,17 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: number) => setToasts((t) => t.filter((x) => x.id !== id)), [])
 
   const push = useCallback(
-    (message: string, error: boolean) => {
+    (message: string, error: boolean, action?: ToastAction) => {
       const id = nextId.current++
-      setToasts((t) => [...t.slice(-3), { id, message, error }])
-      setTimeout(() => dismiss(id), error ? 7000 : 3000)
+      setToasts((t) => [...t.slice(-3), { id, message, error, action }])
+      setTimeout(() => dismiss(id), error || action ? 7000 : 3000)
     },
     [dismiss],
   )
 
   const value = useMemo<Feedback>(
     () => ({
-      toast: (m) => push(m, false),
+      toast: (m, action) => push(m, false, action),
       toastError: (e) => push(errorMessage(e), true),
       confirm: (options) => new Promise((resolve) => setPending({ ...options, resolve })),
     }),
@@ -80,6 +86,18 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               {t.error ? <CircleAlert size={16} /> : <CircleCheck size={16} />}
             </span>
             <span className="min-w-0 flex-1 py-0.5 break-words">{t.message}</span>
+            {t.action && (
+              <button
+                type="button"
+                className="shrink-0 rounded px-1 py-0.5 font-medium text-accent hover:underline"
+                onClick={() => {
+                  dismiss(t.id)
+                  t.action?.onClick()
+                }}
+              >
+                {t.action.label}
+              </button>
+            )}
             <IconButton label="Dismiss" size="xs" onClick={() => dismiss(t.id)}>
               <X size={13} />
             </IconButton>

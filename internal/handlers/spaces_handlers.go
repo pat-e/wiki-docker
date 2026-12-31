@@ -35,7 +35,7 @@ func (h *Handler) ListSpaces(w http.ResponseWriter, r *http.Request) {
 		SELECT s.id, s.slug, s.name, s.description, s.icon, s.sort_mode, s.created_by, s.created_at, s.updated_at,
 		       COUNT(p.id) AS page_count
 		FROM spaces s
-		LEFT JOIN pages p ON p.space_id = s.id AND (` + visWhere + `)
+		LEFT JOIN pages p ON p.space_id = s.id AND p.deleted_at IS NULL AND (` + visWhere + `)
 		GROUP BY s.id
 		` + havingClause + `
 		ORDER BY lower(s.name), s.created_at
@@ -216,6 +216,7 @@ func (h *Handler) DeleteSpace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Pages in the recycle bin go with the space, so they are checked and cleaned up like all others.
 	// Lock the pages, so their access settings can't change under the check below
 	rows, err := tx.Query(r.Context(), `SELECT id FROM pages WHERE space_id = $1 FOR UPDATE`, spaceID)
 	if err != nil {
@@ -240,7 +241,7 @@ func (h *Handler) DeleteSpace(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if hasOtherPrivate {
-			writeError(w, http.StatusForbidden, "space contains private pages belonging to other users")
+			writeError(w, http.StatusForbidden, "space (or its recycle bin) contains private pages belonging to other users")
 			return
 		}
 	}
@@ -301,7 +302,7 @@ func (h *Handler) GetSpaceTree(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.DB.Query(r.Context(), `
 		SELECT p.id, p.space_id, p.parent_id, p.slug, p.title, p.visibility, p.sort_order, p.updated_at
 		FROM pages p
-		WHERE p.space_id = $1 AND (`+visWhere+`)
+		WHERE p.space_id = $1 AND p.deleted_at IS NULL AND (`+visWhere+`)
 	`, args...)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load page tree")

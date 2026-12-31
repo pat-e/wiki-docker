@@ -40,6 +40,8 @@ export function PageRoute() {
   if (isCurrent) address.current = { id: page.id, spaceSlug, pageSlug }
   const known = address.current
   const matches = !!page && known?.id === page.id && known.spaceSlug === spaceSlug && known.pageSlug === pageSlug
+  const onScreen = useRef(matches)
+  onScreen.current = matches
 
   useEffect(() => {
     // After a rename the URL changes to match the page already on screen.
@@ -74,7 +76,9 @@ export function PageRoute() {
         if (moved) navigate(pageHref(p.spaceSlug, p.slug), { replace: true, state: { renamed: true } })
       },
       (err) => {
-        if (!stale && err instanceof ApiError && err.status === 404) setError(err)
+        // Deleting a page leads to its parent; the deleted page being gone is no problem of that one.
+        const shown = onScreen.current && current.current?.id === id
+        if (!stale && shown && err instanceof ApiError && err.status === 404) setError(err)
       },
     )
     return () => {

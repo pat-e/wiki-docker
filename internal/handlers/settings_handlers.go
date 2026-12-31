@@ -48,6 +48,7 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		DefaultVisibility      *string `json:"defaultVisibility"`
 		PasswordMinLength      *int    `json:"passwordMinLength"`
 		PasswordRequireSpecial *bool   `json:"passwordRequireSpecial"`
+		TrashRetentionDays     *int    `json:"trashRetentionDays"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeDecodeError(w, err)
@@ -105,6 +106,16 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 		}
 		if err := upsert("password_require_special", val); err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to save special character setting")
+			return
+		}
+	}
+	if req.TrashRetentionDays != nil {
+		if !isValidTrashRetention(*req.TrashRetentionDays) {
+			writeError(w, http.StatusBadRequest, "recycle bin retention must be 0 (forever) or between 1 and 3650 days")
+			return
+		}
+		if err := upsert("trash_retention_days", strconv.Itoa(*req.TrashRetentionDays)); err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to save recycle bin retention")
 			return
 		}
 	}

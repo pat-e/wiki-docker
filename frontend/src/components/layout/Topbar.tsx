@@ -40,6 +40,7 @@ function Breadcrumbs() {
   const { spaces, crumbs } = useWiki()
   const match = useMatch('/s/:spaceSlug/*')
   const space = spaces?.find((s) => s.slug === match?.params.spaceSlug)
+  const onTrash = !!useMatch('/trash')
   const onPage = !!match?.params['*']
 
   return (
@@ -79,7 +80,7 @@ function Breadcrumbs() {
               })}
           </>
         ) : (
-          <li className="px-1">Home</li>
+          <li className="px-1">{onTrash ? 'Recycle bin' : 'Home'}</li>
         )}
       </ol>
     </nav>

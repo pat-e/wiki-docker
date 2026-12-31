@@ -8,7 +8,7 @@ No paywalls, no greyed-out enterprise tabs, no Redis, no Node.js runtime, and no
 
 ## Features
 
-- **Spaces & unlimited nested page trees** — Clean sidebar navigation with breadcrumbs and per-space sorting (**Alphabetical A–Z** by default, or **Manual** drag-and-drop ordering). Drag any page onto another page to nest it, or reorder siblings freely.
+- **Spaces & unlimited nested page trees** — Resizable sidebar navigation with breadcrumbs and per-space sorting (**Alphabetical A–Z** by default, or **Manual** drag-and-drop ordering). Drag any page onto another page to nest it, or reorder siblings freely.
 - **Per-page visibility, guest mode & flexible passwords** — Control who sees each page directly from the header or editor:
   - **Public** — Readable by everyone, including anonymous guests (read-only), when guest access is enabled.
   - **Members** — Visible and editable by signed-in wiki accounts.
@@ -24,9 +24,9 @@ No paywalls, no greyed-out enterprise tabs, no Redis, no Node.js runtime, and no
   - **Tables & Callout boxes** (Info, Tip, Warning, Danger).
   - **Clean HTML paste** so you can selectively copy-paste pages from older wikis without bringing bloated markup along.
 - **Filesystem-backed attachments** — Pasted screenshots, drag-and-drop images (with inline resizing), and file attachments are saved directly to `/data/uploads/` on disk — never stored as binary blobs in PostgreSQL. Access checks enforce page visibility on every attachment download.
-- **Page version history** — Every edit automatically snapshots a revision with preview and 1-click restore.
+- **Page version history & configurable Recycle Bin** — Every edit automatically snapshots a revision with preview and 1-click restore. Deleted pages move to the **Recycle bin** (keeping attachments safely on disk until purged) with 1-click recovery and configurable retention in Wiki Settings (**Keep forever**, **30**, **60**, or **90 days**).
 - **PostgreSQL full-text & fuzzy search** — Instant `Ctrl+K` / `Cmd+K` search powered by `tsvector` and `pg_trgm` with highlighted snippets.
-- **Light & Dark mode** — Follows your system preference by default with an instant manual toggle.
+- **Desktop-first layout & Light/Dark mode** — Full-width, left-aligned pages by default (with a per-browser **Full width / Compact centered** option in Account settings) and automatic system theme with instant Light/Dark toggle.
 - **Zero lock-in exports** — Export individual pages as Markdown or HTML, or download an entire Space (or the whole wiki) as a structured Markdown + attachments ZIP archive.
 - **Multi-arch Alpine container** — Prebuilt `linux/amd64` (x86_64 PCs, servers, UGREEN/Synology NAS) and `linux/arm64` (ARM NAS, Raspberry Pi) images published automatically to GitHub Container Registry (`ghcr.io/pat-e/wiki-docker`).
 

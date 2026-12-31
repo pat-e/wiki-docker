@@ -1,4 +1,4 @@
-import { ArrowDownAZ, ChevronsUpDown, GripVertical, House, PanelLeftClose, Plus, Search, Settings2 } from 'lucide-react'
+import { ArrowDownAZ, ChevronsUpDown, GripVertical, House, PanelLeftClose, Plus, Search, Settings2, Trash2 } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
@@ -38,6 +38,11 @@ export function Sidebar({ onCollapse }: { onCollapse: () => void }) {
           <span className="flex-1 text-left">Search</span>
           <Kbd>{modKey} K</Kbd>
         </button>
+        {user && (
+          <NavLink to="/trash" className={({ isActive }) => cx(rowClass, isActive && 'bg-sunken text-ink')}>
+            <Trash2 size={15} /> Recycle bin
+          </NavLink>
+        )}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col border-t pt-3">

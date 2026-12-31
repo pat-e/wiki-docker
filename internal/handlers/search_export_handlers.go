@@ -52,7 +52,7 @@ func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
 		       p.updated_at
 		FROM pages p
 		JOIN spaces s ON s.id = p.space_id
-		WHERE (` + visWhere + `)` + extraWhere + `
+		WHERE p.deleted_at IS NULL AND (` + visWhere + `)` + extraWhere + `
 		  AND (
 		      p.search_tsv @@ websearch_to_tsquery('simple', $1)
 		      OR p.title ILIKE $2
@@ -103,7 +103,7 @@ func (h *Handler) ExportPage(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var slug, title, html string
-	err = h.DB.QueryRow(r.Context(), `SELECT slug, title, content_html FROM pages WHERE id = $1`, pageID).Scan(&slug, &title, &html)
+	err = h.DB.QueryRow(r.Context(), `SELECT slug, title, content_html FROM pages WHERE id = $1 AND deleted_at IS NULL`, pageID).Scan(&slug, &title, &html)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to load page")
 		return
@@ -141,7 +141,7 @@ func (h *Handler) exportZip(w http.ResponseWriter, r *http.Request, spaceID stri
 	}
 
 	args := []any{}
-	whereParts := []string{}
+	whereParts := []string{"p.deleted_at IS NULL"}
 	nextArg := 1
 	if spaceID != "" {
 		whereParts = append(whereParts, fmt.Sprintf("p.space_id = $%d", nextArg))

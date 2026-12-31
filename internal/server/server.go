@@ -51,6 +51,12 @@ func New(pool *pgxpool.Pool, cfg config.Config) http.Handler {
 	mux.HandleFunc("GET /api/pages/{id}/children", h.GetPageChildren)
 	mux.HandleFunc("PUT /api/pages/{id}/permissions", h.UpdatePagePermissions)
 
+	// Recycle bin
+	mux.HandleFunc("GET /api/trash", h.ListTrash)
+	mux.HandleFunc("DELETE /api/trash", h.EmptyTrash)
+	mux.HandleFunc("POST /api/trash/{id}/restore", h.RestoreTrashedPage)
+	mux.HandleFunc("DELETE /api/trash/{id}", h.DeleteTrashedPage)
+
 	// Live editing
 	mux.HandleFunc("GET /api/ws/pages/{id}", h.CollabSocket)
 

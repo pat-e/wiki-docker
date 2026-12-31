@@ -27,7 +27,7 @@ func (h *Handler) GetPageBySlug(w http.ResponseWriter, r *http.Request) {
 		SELECT p.id
 		FROM pages p
 		JOIN spaces s ON s.id = p.space_id
-		WHERE s.slug = $1 AND p.slug = $2
+		WHERE s.slug = $1 AND p.slug = $2 AND p.deleted_at IS NULL
 	`, spaceSlug, pageSlug).Scan(&pageID)
 	if isNotFoundOrInvalidUUID(err) {
 		writeError(w, http.StatusNotFound, "page not found")
@@ -96,7 +96,7 @@ func (h *Handler) loadFullPage(ctx context.Context, pageID string, user *models.
 		JOIN spaces s ON s.id = p.space_id
 		LEFT JOIN users cu ON cu.id = p.created_by
 		LEFT JOIN users uu ON uu.id = p.updated_by
-		WHERE p.id = $1
+		WHERE p.id = $1 AND p.deleted_at IS NULL
 	`, pageID).Scan(
 		&p.ID, &p.SpaceID, &p.SpaceSlug, &p.SpaceName, &p.SpaceIcon, &p.ParentID, &p.Slug, &p.Title,
 		&contentJSON, &p.ContentHTML, &p.ContentText, &p.Visibility, &p.SortOrder, &p.Version,
@@ -122,7 +122,7 @@ func (h *Handler) loadFullPage(ctx context.Context, pageID string, user *models.
 			SELECT p.id, p.parent_id, p.slug, p.title, anc.depth + 1, anc.path || p.id
 			FROM pages p
 			JOIN anc ON p.id = anc.parent_id
-			WHERE NOT (p.id = ANY(anc.path)) AND (`+visWhere+`)
+			WHERE NOT (p.id = ANY(anc.path)) AND p.deleted_at IS NULL AND (`+visWhere+`)
 		)
 		SELECT id, slug, title FROM anc ORDER BY depth DESC
 	`, bcArgs...)
@@ -516,20 +516,6 @@ func (h *Handler) UpdatePagePermissions(w http.ResponseWriter, r *http.Request) 
 	pageID := r.PathValue("id")
 	settings, _ := h.LoadSettings(r.Context())
 
-	canView, _, canManage, err := h.checkPageAccess(r.Context(), pageID, user, settings.AllowAnonymousRead)
-	if isNotFoundOrInvalidUUID(err) {
-		writeError(w, http.StatusNotFound, "page not found")
-		return
-	}
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "database error")
-		return
-	}
-	if !canView || !canManage {
-		writeError(w, http.StatusForbidden, "you do not have permission to change access settings")
-		return
-	}
-
 	var req struct {
 		Visibility  string                  `json:"visibility"`
 		Permissions []models.PagePermission `json:"permissions"`
@@ -543,15 +529,33 @@ func (h *Handler) UpdatePagePermissions(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	var createdBy *string
-	_ = h.DB.QueryRow(r.Context(), `SELECT created_by FROM pages WHERE id = $1`, pageID).Scan(&createdBy)
-
 	tx, err := h.DB.Begin(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "database error")
 		return
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
+
+	// With the row locked, the page can't move to the recycle bin before its access settings are saved.
+	canView, _, canManage, err := checkPageAccessOn(r.Context(), tx, pageID, user, settings.AllowAnonymousRead, "FOR UPDATE")
+	if isNotFoundOrInvalidUUID(err) {
+		writeError(w, http.StatusNotFound, "page not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
+	if !canView || !canManage {
+		writeError(w, http.StatusForbidden, "you do not have permission to change access settings")
+		return
+	}
+
+	var createdBy *string
+	if err := tx.QueryRow(r.Context(), `SELECT created_by FROM pages WHERE id = $1`, pageID).Scan(&createdBy); err != nil {
+		writeError(w, http.StatusInternalServerError, "database error")
+		return
+	}
 
 	if _, err := tx.Exec(r.Context(), `UPDATE pages SET visibility = $1, updated_at = NOW() WHERE id = $2`, req.Visibility, pageID); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to update visibility")
@@ -598,10 +602,12 @@ func (h *Handler) UpdatePagePermissions(w http.ResponseWriter, r *http.Request) 
 type subtreePage struct {
 	id, slug, spaceID string
 	parentID          *string
+	deleted           bool // in the recycle bin
 }
 
-// lockSubtree returns the page and everything below it, row-locked until the transaction ends. root is nil
-// when the page doesn't exist. The path guard keeps a corrupted (cyclic) tree from recursing forever.
+// lockSubtree returns the page and everything below it, row-locked until the transaction ends. Pages in the
+// recycle bin are included, so callers have to look at deleted. root is nil when the page doesn't exist. The path
+// guard keeps a corrupted (cyclic) tree from recursing forever.
 func lockSubtree(ctx context.Context, tx pgx.Tx, pageID string) (pages []subtreePage, root *subtreePage, err error) {
 	rows, err := tx.Query(ctx, `
 		WITH RECURSIVE subtree AS (
@@ -610,7 +616,7 @@ func lockSubtree(ctx context.Context, tx pgx.Tx, pageID string) (pages []subtree
 			SELECT p.id, s.path || p.id FROM pages p JOIN subtree s ON p.parent_id = s.id
 			WHERE NOT (p.id = ANY(s.path))
 		)
-		SELECT p.id, p.slug, p.space_id, p.parent_id, p.id = $1
+		SELECT p.id, p.slug, p.space_id, p.parent_id, p.deleted_at IS NOT NULL, p.id = $1
 		FROM pages p
 		WHERE p.id IN (SELECT id FROM subtree)
 		FOR UPDATE OF p
@@ -622,7 +628,7 @@ func lockSubtree(ctx context.Context, tx pgx.Tx, pageID string) (pages []subtree
 	for rows.Next() {
 		var p subtreePage
 		var isRoot bool
-		if err := rows.Scan(&p.id, &p.slug, &p.spaceID, &p.parentID, &isRoot); err != nil {
+		if err := rows.Scan(&p.id, &p.slug, &p.spaceID, &p.parentID, &p.deleted, &isRoot); err != nil {
 			return nil, nil, err
 		}
 		pages = append(pages, p)
@@ -642,6 +648,18 @@ func subtreeIDs(pages []subtreePage) []string {
 	return ids
 }
 
+// splitDeleted separates the active pages of a subtree from those that already are in the recycle bin.
+func splitDeleted(pages []subtreePage) (active, deleted []subtreePage) {
+	for _, p := range pages {
+		if p.deleted {
+			deleted = append(deleted, p)
+		} else {
+			active = append(active, p)
+		}
+	}
+	return active, deleted
+}
+
 // canEditAll reports whether the user may edit every one of the pages. The rows must already be locked.
 func canEditAll(ctx context.Context, tx pgx.Tx, pageIDs []string, user *models.User) (bool, error) {
 	clause, args := pageEditableSQL("p", user, 2)
@@ -653,7 +671,8 @@ func canEditAll(ctx context.Context, tx pgx.Tx, pageIDs []string, user *models.U
 	return !blocked, err
 }
 
-// DeletePage removes a page with all its subpages, which needs edit access to every one of them.
+// DeletePage moves a page with all its subpages to the recycle bin, which needs edit access to every one of them.
+// Attachments stay on disk, so that restoring brings everything back.
 func (h *Handler) DeletePage(w http.ResponseWriter, r *http.Request) {
 	user := auth.UserFromContext(r.Context())
 	if user == nil {
@@ -673,7 +692,7 @@ func (h *Handler) DeletePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pages, root, err := lockSubtree(r.Context(), tx, r.PathValue("id"))
-	if isNotFoundOrInvalidUUID(err) || (err == nil && root == nil) {
+	if isNotFoundOrInvalidUUID(err) || (err == nil && (root == nil || root.deleted)) {
 		writeError(w, http.StatusNotFound, "page not found")
 		return
 	}
@@ -681,7 +700,8 @@ func (h *Handler) DeletePage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "database error")
 		return
 	}
-	ids := subtreeIDs(pages)
+	active, deleted := splitDeleted(pages)
+	ids := subtreeIDs(active)
 	allowed, err := canEditAll(r.Context(), tx, ids, user)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "database error")
@@ -692,12 +712,11 @@ func (h *Handler) DeletePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	files, err := deleteAttachmentRows(r.Context(), tx, ids)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "failed to delete attachments")
+	if err := detachForeignTrash(r.Context(), tx, subtreeIDs(deleted), user); err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to delete page")
 		return
 	}
-	if _, err := tx.Exec(r.Context(), `DELETE FROM pages WHERE id = $1`, root.id); err != nil {
+	if _, err := tx.Exec(r.Context(), `UPDATE pages SET deleted_at = NOW(), deleted_by = $2 WHERE id = ANY($1)`, ids, user.ID); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to delete page")
 		return
 	}
@@ -706,12 +725,42 @@ func (h *Handler) DeletePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Only now that the rows are gone for good.
-	h.removeUploadedFiles(files)
 	for _, id := range ids {
 		h.Collab.ResetRoom(id)
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// slugSet holds the slugs in use within a space.
+type slugSet map[string]bool
+
+func activeSlugs(ctx context.Context, tx pgx.Tx, spaceID string) (slugSet, error) {
+	rows, err := tx.Query(ctx, `SELECT slug FROM pages WHERE space_id = $1 AND deleted_at IS NULL`, spaceID)
+	if err != nil {
+		return nil, err
+	}
+	used, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, err
+	}
+	set := make(slugSet, len(used))
+	for _, slug := range used {
+		set[slug] = true
+	}
+	return set, nil
+}
+
+// take reserves the slug, or the first free one of slug-2, slug-3 and so on, and returns it.
+func (s slugSet) take(slug string) string {
+	if slug == "" {
+		slug = "page"
+	}
+	chosen := slug
+	for i := 2; s[chosen]; i++ {
+		chosen = fmt.Sprintf("%s-%d", slug, i)
+	}
+	s[chosen] = true
+	return chosen
 }
 
 // MovePage reparents and/or reorders a page within its space (or across spaces). Moving needs edit access to the
@@ -750,7 +799,7 @@ func (h *Handler) MovePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pages, root, err := lockSubtree(r.Context(), tx, r.PathValue("id"))
-	if isNotFoundOrInvalidUUID(err) || (err == nil && root == nil) {
+	if isNotFoundOrInvalidUUID(err) || (err == nil && (root == nil || root.deleted)) {
 		writeError(w, http.StatusNotFound, "page not found")
 		return
 	}
@@ -758,7 +807,8 @@ func (h *Handler) MovePage(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "database error")
 		return
 	}
-	ids := subtreeIDs(pages)
+	active, deleted := splitDeleted(pages)
+	ids := subtreeIDs(active)
 	allowed, err := canEditAll(r.Context(), tx, ids, user)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "database error")
@@ -787,7 +837,7 @@ func (h *Handler) MovePage(w http.ResponseWriter, r *http.Request) {
 	case req.SetParent && req.ParentID != nil && *req.ParentID != "":
 		// IDs are compared as the database spells them; a client may send a UUID in another spelling.
 		var parentID, parentSpace string
-		err := tx.QueryRow(r.Context(), `SELECT id, space_id FROM pages WHERE id = $1`, *req.ParentID).Scan(&parentID, &parentSpace)
+		err := tx.QueryRow(r.Context(), `SELECT id, space_id FROM pages WHERE id = $1 AND deleted_at IS NULL`, *req.ParentID).Scan(&parentID, &parentSpace)
 		if isNotFoundOrInvalidUUID(err) {
 			writeError(w, http.StatusBadRequest, "target parent not found")
 			return
@@ -822,35 +872,21 @@ func (h *Handler) MovePage(w http.ResponseWriter, r *http.Request) {
 
 	// If changing space, move the entire subtree and ensure every page gets a unique slug in targetSpaceID
 	if targetSpaceID != root.spaceID {
-		usedSlugs := map[string]bool{}
-		uRows, err := tx.Query(r.Context(), `SELECT slug FROM pages WHERE space_id = $1`, targetSpaceID)
+		usedSlugs, err := activeSlugs(r.Context(), tx, targetSpaceID)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to check target space slugs")
 			return
 		}
-		used, err := pgx.CollectRows(uRows, pgx.RowTo[string])
-		if err != nil {
-			writeError(w, http.StatusInternalServerError, "failed to check target space slugs")
-			return
-		}
-		for _, slug := range used {
-			usedSlugs[slug] = true
-		}
-
-		for _, sn := range pages {
-			base := sn.slug
-			if base == "" {
-				base = "page"
-			}
-			chosen := base
-			for i := 2; usedSlugs[chosen]; i++ {
-				chosen = fmt.Sprintf("%s-%d", base, i)
-			}
-			usedSlugs[chosen] = true
-			if _, err := tx.Exec(r.Context(), `UPDATE pages SET space_id = $1, slug = $2 WHERE id = $3`, targetSpaceID, chosen, sn.id); err != nil {
+		for _, sn := range active {
+			if _, err := tx.Exec(r.Context(), `UPDATE pages SET space_id = $1, slug = $2 WHERE id = $3`, targetSpaceID, usedSlugs.take(sn.slug), sn.id); err != nil {
 				writeError(w, http.StatusInternalServerError, "failed to move page across spaces")
 				return
 			}
+		}
+		// Subpages in the recycle bin follow their parent, so that a restore puts them back below it.
+		if _, err := tx.Exec(r.Context(), `UPDATE pages SET space_id = $1 WHERE id = ANY($2)`, targetSpaceID, subtreeIDs(deleted)); err != nil {
+			writeError(w, http.StatusInternalServerError, "failed to move page across spaces")
+			return
 		}
 	}
 
@@ -864,7 +900,8 @@ func (h *Handler) MovePage(w http.ResponseWriter, r *http.Request) {
 		// Siblings the user can't edit keep their position.
 		editable, editableArgs := pageEditableSQL("p", user, 5)
 		query := `UPDATE pages p SET sort_order = $1
-			WHERE p.id = $2 AND p.space_id = $3 AND p.parent_id IS NOT DISTINCT FROM $4 AND (` + editable + `)`
+			WHERE p.id = $2 AND p.space_id = $3 AND p.parent_id IS NOT DISTINCT FROM $4
+			  AND p.deleted_at IS NULL AND (` + editable + `)`
 		for idx, sibID := range req.OrderedSiblingIDs {
 			args := append([]any{idx, sibID, targetSpaceID, targetParentID}, editableArgs...)
 			if _, err := tx.Exec(r.Context(), query, args...); err != nil {
@@ -932,13 +969,13 @@ func (h *Handler) GetPageChildren(w http.ResponseWriter, r *http.Request) {
 			SELECT p.id, p.space_id, p.parent_id, p.slug, p.title, p.visibility, p.sort_order, p.updated_at, 1 AS lvl,
 			       ARRAY[$1::uuid, p.id] AS path
 			FROM pages p
-			WHERE p.parent_id = $1 AND p.id <> $1 AND (`+visWhere+`)
+			WHERE p.parent_id = $1 AND p.id <> $1 AND p.deleted_at IS NULL AND (`+visWhere+`)
 			UNION ALL
 			SELECT p.id, p.space_id, p.parent_id, p.slug, p.title, p.visibility, p.sort_order, p.updated_at, k.lvl + 1,
 			       k.path || p.id
 			FROM pages p
 			JOIN kids k ON p.parent_id = k.id
-			WHERE k.lvl < $2 AND NOT (p.id = ANY(k.path)) AND (`+visWhere+`)
+			WHERE k.lvl < $2 AND NOT (p.id = ANY(k.path)) AND p.deleted_at IS NULL AND (`+visWhere+`)
 		)
 		SELECT id, space_id, parent_id, slug, title, visibility, sort_order, updated_at
 		FROM kids
@@ -980,7 +1017,7 @@ func (h *Handler) GetPageChildren(w http.ResponseWriter, r *http.Request) {
 
 // visibleParentSQL selects p.parent_id, or NULL when the parent (alias pa in parentWhere) is hidden from the viewer.
 func visibleParentSQL(parentWhere string) string {
-	return `CASE WHEN EXISTS (SELECT 1 FROM pages pa WHERE pa.id = p.parent_id AND (` + parentWhere + `)) THEN p.parent_id END`
+	return `CASE WHEN EXISTS (SELECT 1 FROM pages pa WHERE pa.id = p.parent_id AND pa.deleted_at IS NULL AND (` + parentWhere + `)) THEN p.parent_id END`
 }
 
 func (h *Handler) GetRecent(w http.ResponseWriter, r *http.Request) {
@@ -1007,9 +1044,9 @@ func (h *Handler) GetRecent(w http.ResponseWriter, r *http.Request) {
 		FROM pages p
 		JOIN spaces s ON s.id = p.space_id
 		LEFT JOIN users u ON u.id = p.updated_by
-		WHERE `+visWhere+`
+		WHERE p.deleted_at IS NULL AND (`+visWhere+`)
 		ORDER BY p.updated_at DESC
-		LIMIT 15
+		LIMIT 30
 	`, visArgs...)
 	if err == nil {
 		defer uRows.Close()
@@ -1039,9 +1076,9 @@ func (h *Handler) GetRecent(w http.ResponseWriter, r *http.Request) {
 			JOIN pages p ON p.id = pv.page_id
 			JOIN spaces s ON s.id = p.space_id
 			LEFT JOIN users u ON u.id = p.updated_by
-			WHERE pv.user_id = $1 AND (`+vWhere+`)
+			WHERE pv.user_id = $1 AND p.deleted_at IS NULL AND (`+vWhere+`)
 			ORDER BY pv.viewed_at DESC
-			LIMIT 12
+			LIMIT 30
 		`, allArgs...)
 		if err == nil {
 			defer vRows.Close()

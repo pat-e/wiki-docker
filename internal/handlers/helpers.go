@@ -64,6 +64,7 @@ func (h *Handler) LoadSettings(ctx context.Context) (models.AppSettings, error) 
 		DefaultVisibility:      "authenticated",
 		PasswordMinLength:      1,
 		PasswordRequireSpecial: false,
+		TrashRetentionDays:     0,
 	}
 	rows, err := h.DB.Query(ctx, `SELECT key, value FROM app_settings`)
 	if err != nil {
@@ -93,6 +94,11 @@ func (h *Handler) LoadSettings(ctx context.Context) (models.AppSettings, error) 
 			}
 		case "password_require_special":
 			s.PasswordRequireSpecial = v == "true" || v == "1"
+		case "trash_retention_days":
+			// Anything unusable means "keep forever"; it must never cause a page to be purged.
+			if n, err := strconv.Atoi(v); err == nil && isValidTrashRetention(n) {
+				s.TrashRetentionDays = n
+			}
 		}
 	}
 	return s, nil
@@ -125,6 +131,13 @@ func validatePassword(password string, minLength int, requireSpecial bool) error
 		}
 	}
 	return nil
+}
+
+// maxTrashRetentionDays is ten years; 0 keeps deleted pages forever.
+const maxTrashRetentionDays = 3650
+
+func isValidTrashRetention(days int) bool {
+	return days >= 0 && days <= maxTrashRetentionDays
 }
 
 func isValidVisibility(v string) bool {
@@ -173,7 +186,7 @@ type querier interface {
 
 // Keys of the PostgreSQL advisory locks.
 const (
-	lockPageTree int64 = 88421001 // creating, moving and deleting pages
+	lockPageTree int64 = 88421001 // creating, moving, deleting and restoring pages
 	lockSetup    int64 = 88421002 // first-run setup
 )
 
@@ -183,6 +196,8 @@ func advisoryXactLock(ctx context.Context, tx pgx.Tx, key int64) error {
 	return err
 }
 
+// uniquePageSlug finds a slug no active page of the space uses. Pages in the recycle bin don't count; they get a
+// new slug on restore if theirs was taken meanwhile.
 func uniquePageSlug(ctx context.Context, q querier, spaceID, base, excludePageID string) (string, error) {
 	candidate := slugify(base)
 	for i := 0; i < 50; i++ {
@@ -192,7 +207,7 @@ func uniquePageSlug(ctx context.Context, q querier, spaceID, base, excludePageID
 		}
 		var existingID string
 		err := q.QueryRow(ctx,
-			`SELECT id FROM pages WHERE space_id = $1 AND slug = $2`,
+			`SELECT id FROM pages WHERE space_id = $1 AND slug = $2 AND deleted_at IS NULL`,
 			spaceID, trySlug,
 		).Scan(&existingID)
 		if errors.Is(err, pgx.ErrNoRows) || existingID == excludePageID {
@@ -269,6 +284,7 @@ func isNotFoundOrInvalidUUID(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "22P02"
 }
 
+// checkPageAccess reports pages in the recycle bin as missing (pgx.ErrNoRows).
 func (h *Handler) checkPageAccess(ctx context.Context, pageID string, user *models.User, allowAnon bool) (canView, canEdit, canManage bool, err error) {
 	return checkPageAccessOn(ctx, h.DB, pageID, user, allowAnon, "")
 }
@@ -278,7 +294,7 @@ func (h *Handler) checkPageAccess(ctx context.Context, pageID string, user *mode
 func checkPageAccessOn(ctx context.Context, q querier, pageID string, user *models.User, allowAnon bool, rowLock string) (canView, canEdit, canManage bool, err error) {
 	var vis string
 	var createdBy *string
-	err = q.QueryRow(ctx, `SELECT visibility, created_by FROM pages WHERE id = $1 `+rowLock, pageID).Scan(&vis, &createdBy)
+	err = q.QueryRow(ctx, `SELECT visibility, created_by FROM pages WHERE id = $1 AND deleted_at IS NULL `+rowLock, pageID).Scan(&vis, &createdBy)
 	if err != nil {
 		return false, false, false, err
 	}

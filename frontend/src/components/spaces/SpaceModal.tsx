@@ -47,7 +47,7 @@ export function SpaceModal({ space, onClose }: { space?: Space; onClose: () => v
     const count = space.pageCount ?? 0
     const ok = await confirm({
       title: `Delete ${space.name}?`,
-      body: `This permanently deletes the space with ${count === 1 ? 'its page' : `all ${count} pages`}, including attachments and version history. Export the space first if you may need it.`,
+      body: `This permanently deletes the space with ${count === 1 ? 'its page' : `all ${count} pages`}, including attachments, version history and deleted pages in the recycle bin. Export the space first if you may need it.`,
       confirmLabel: 'Delete space',
       danger: true,
       requireText: space.name,

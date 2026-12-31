@@ -37,7 +37,7 @@ func (h *Handler) CollabSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Postgres accepts several spellings of a UUID; the room needs exactly one.
-	if err := h.DB.QueryRow(r.Context(), `SELECT id FROM pages WHERE id = $1`, pageID).Scan(&pageID); err != nil {
+	if err := h.DB.QueryRow(r.Context(), `SELECT id FROM pages WHERE id = $1 AND deleted_at IS NULL`, pageID).Scan(&pageID); err != nil {
 		writeError(w, http.StatusNotFound, "page not found")
 		return
 	}

@@ -5,7 +5,7 @@ import { useApp } from '@/context/AppContext'
 import { ApiError, errorMessage } from '@/lib/api'
 import { Button } from '../ui/Button'
 
-function Problem({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+export function Problem({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   const { settings } = useApp()
   useEffect(() => {
     document.title = `${title} · ${settings.siteTitle}`
