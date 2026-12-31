@@ -22,7 +22,7 @@ interface Props {
 
 export function PageView({ page, onChange }: Props) {
   const { settings } = useApp()
-  const { refresh } = useWiki()
+  const { refresh, setOpenPage } = useWiki()
   const { confirm, toast } = useFeedback()
   const navigate = useNavigate()
   const location = useLocation()
@@ -35,6 +35,11 @@ export function PageView({ page, onChange }: Props) {
   useEffect(() => {
     document.title = `${editing ? 'Editing ' : ''}${page.title} · ${settings.siteTitle}`
   }, [page.title, editing, settings.siteTitle])
+
+  useEffect(() => {
+    setOpenPage({ id: page.id, spaceId: page.spaceId, title: page.title, canEdit: page.canEdit, editing })
+    return () => setOpenPage(null)
+  }, [page.id, page.spaceId, page.title, page.canEdit, editing, setOpenPage])
 
   // One-time flag from "New page"; drop it so that reloading shows the page instead of the editor.
   useEffect(() => {

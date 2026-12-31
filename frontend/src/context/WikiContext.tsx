@@ -22,6 +22,15 @@ export type WikiDialog =
   | { type: 'new-page'; spaceId?: string; parentId?: string | null }
   | { type: 'move'; page: Page }
 
+/** The page being read or edited, for actions outside its view. */
+export interface OpenPage {
+  id: string
+  spaceId: string
+  title: string
+  canEdit: boolean
+  editing: boolean
+}
+
 interface WikiState {
   spaces: Space[] | null
   /** The space shown in the sidebar: from the URL, else the one used last. */
@@ -33,6 +42,8 @@ interface WikiState {
   hrefFor: (node: { id: string; spaceId: string; slug: string }) => string
   crumbs: Breadcrumb[]
   setCrumbs: (crumbs: Breadcrumb[]) => void
+  openPage: OpenPage | null
+  setOpenPage: (page: OpenPage | null) => void
   dialog: WikiDialog | null
   openDialog: (dialog: WikiDialog) => void
   closeDialog: () => void
@@ -57,6 +68,7 @@ export function WikiProvider({ children }: { children: ReactNode }) {
   const [revision, setRevision] = useState(0)
   const [crumbs, setCrumbs] = useState<Breadcrumb[]>([])
   const [dialog, setDialog] = useState<WikiDialog | null>(null)
+  const [openPage, setOpenPage] = useState<OpenPage | null>(null)
 
   const onError = useRef(toastError)
   onError.current = toastError
@@ -120,11 +132,13 @@ export function WikiProvider({ children }: { children: ReactNode }) {
       },
       crumbs,
       setCrumbs,
+      openPage,
+      setOpenPage,
       dialog,
       openDialog: setDialog,
       closeDialog: () => setDialog(null),
     }),
-    [spaces, currentSpace, treeState, spaceId, revision, refresh, crumbs, dialog],
+    [spaces, currentSpace, treeState, spaceId, revision, refresh, crumbs, openPage, dialog],
   )
   return <WikiContext.Provider value={value}>{children}</WikiContext.Provider>
 }

@@ -10,6 +10,7 @@ import { Avatar } from '../ui/Bits'
 import { Button, IconButton } from '../ui/Button'
 import { useFeedback } from '../ui/Feedback'
 import { Menu, MenuItem, MenuSeparator } from '../ui/Menu'
+import { CreateButton } from './CreateButton'
 import { ThemeToggle } from './ThemeToggle'
 
 export function Topbar({ sidebarHidden, onToggleSidebar }: { sidebarHidden: boolean; onToggleSidebar: () => void }) {
@@ -21,6 +22,7 @@ export function Topbar({ sidebarHidden, onToggleSidebar }: { sidebarHidden: bool
         <PanelLeft size={16} />
       </IconButton>
       <Breadcrumbs />
+      <CreateButton />
       <IconButton label="Search" onClick={() => openDialog({ type: 'search' })}>
         <Search size={16} />
       </IconButton>

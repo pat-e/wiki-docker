@@ -4,8 +4,9 @@ import { NavLink, useMatch } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
 import { api, type MovePageBody } from '@/lib/api'
+import { useTreeExpand } from '@/lib/treeExpand'
 import type { PageTreeNode, Space } from '@/lib/types'
-import { ancestorIds, cx, findNode, pageHref, permalink, readStorage, writeStorage } from '@/lib/utils'
+import { ancestorIds, cx, findNode, flattenTree, pageHref, permalink, readStorage, writeStorage } from '@/lib/utils'
 import { VisibilityGlyph } from '../ui/Bits'
 import { useFeedback } from '../ui/Feedback'
 
@@ -46,24 +47,32 @@ export function PageTree({ space, tree }: { space: Space; tree: PageTreeNode[] }
     setExpanded((prev) => {
       const next = new Set(prev)
       fn(next)
-      writeStorage(EXPANDED, [...next].slice(-400))
+      writeStorage(EXPANDED, [...next].slice(-2000))
       return next
     })
 
-  // Reveal the open page, but let the reader collapse it again afterwards.
+  // Reveal the open page and what is below it, but let the reader collapse either again afterwards: this runs
+  // once per page, position in the tree and preference, not whenever the tree is reloaded.
   const active = activeSlug?.spaceSlug === space.slug ? activeSlug.pageSlug : undefined
+  const expandMode = useTreeExpand()
+  const revealed = useRef('')
   useEffect(() => {
-    if (!active) return
-    const find = (nodes: PageTreeNode[]): PageTreeNode | undefined => {
-      for (const n of nodes) {
-        const hit = n.slug === active ? n : find(n.children)
-        if (hit) return hit
-      }
+    if (!active) {
+      revealed.current = ''
+      return
     }
-    const node = find(tree)
-    const parents = node ? ancestorIds(tree, node.id) : []
-    if (parents.length) update((s) => parents.forEach((p) => s.add(p)))
-  }, [active, tree])
+    const node = flattenTree(tree).find((n) => n.node.slug === active)?.node
+    // Not in the tree yet: a new or renamed page whose tree is still on its way.
+    if (!node) return
+    const parents = ancestorIds(tree, node.id)
+    // Includes whether there are subpages, so a page that gets its first one is revealed again.
+    const key = [expandMode, ...parents, node.id, node.children.length > 0].join('/')
+    if (revealed.current === key) return
+    revealed.current = key
+    const below = expandMode === 'all' ? flattenTree(node.children).map((n) => n.node) : []
+    const open = [node, ...below].filter((n) => n.children.length > 0).map((n) => n.id)
+    update((s) => [...parents, ...open].forEach((id) => s.add(id)))
+  }, [active, tree, expandMode])
 
   const clearHover = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current.timer)

@@ -102,6 +102,7 @@ services:
 | Shortcut / Trigger | Action |
 | --- | --- |
 | `Ctrl+K` / `Cmd+K` | Open quick search |
+| `C` | Create a new page (or subpage under the current page) |
 | `E` | Edit current page (when viewing) |
 | `Ctrl+S` / `Cmd+S` | Save changes (when editing) |
 | `/` or `{` | Open inline command menu (`children`, `code`, `info`, `tip`, `warning`, `danger`, `table`, `image`, `file`, headings, lists) |

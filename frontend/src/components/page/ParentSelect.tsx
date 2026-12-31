@@ -9,12 +9,15 @@ export function ParentSelect({
   spaceId,
   parentId,
   excludeId,
+  showParent,
   onChange,
 }: {
   spaces: Space[]
   spaceId: string
   parentId: string | null
   excludeId?: string
+  /** Also spells out the chosen parent, which is easy to miss in a closed list. */
+  showParent?: boolean
   onChange: (spaceId: string, parentId: string | null) => void
 }) {
   const id = useId()
@@ -34,6 +37,7 @@ export function ParentSelect({
     nodes.filter((n) => n.id !== excludeId).map((n) => ({ ...n, children: prune(n.children) }))
   const ready = loaded?.spaceId === spaceId
   const options = ready ? flattenTree(prune(loaded.tree)) : []
+  const parent = options.find((o) => o.node.id === parentId)?.node
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -69,6 +73,11 @@ export function ParentSelect({
           ))}
         </select>
       </div>
+      {showParent && parent && (
+        <p role="status" className="-mt-2 text-[13px] text-muted [overflow-wrap:anywhere] sm:col-span-2">
+          Parent: <strong className="font-semibold text-ink">{parent.title}</strong>
+        </p>
+      )}
     </div>
   )
 }

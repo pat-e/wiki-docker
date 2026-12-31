@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
 import { useWiki } from '@/context/WikiContext'
@@ -20,6 +20,10 @@ export function NewPageModal({ spaceId, parentId, onClose }: { spaceId?: string;
   const [visibility, setVisibility] = useState<Visibility>(settings.defaultVisibility)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
+
+  // The dialog opens after React's autoFocus has run and picks its close button; typing should start in the title.
+  useEffect(() => form.current?.querySelector('input')?.focus(), [])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -38,9 +42,10 @@ export function NewPageModal({ spaceId, parentId, onClose }: { spaceId?: string;
 
   return (
     <Modal title="New page" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Title" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus required />
+      <form ref={form} onSubmit={submit} className="space-y-4">
+        <Field label="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
         <ParentSelect
+          showParent
           spaces={spaces ?? []}
           spaceId={target.spaceId}
           parentId={target.parentId}

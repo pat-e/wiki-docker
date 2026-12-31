@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useApp } from '@/context/AppContext'
 import { api, errorMessage } from '@/lib/api'
 import { setPageWidth, usePageWidth, type PageWidth } from '@/lib/pageWidth'
+import { setTreeExpand, useTreeExpand, type TreeExpand } from '@/lib/treeExpand'
 import { Button } from '../ui/Button'
 import { useFeedback } from '../ui/Feedback'
 import { Field, FormError } from '../ui/Field'
@@ -11,6 +12,11 @@ import { PasswordField } from './PasswordField'
 const WIDTHS: { value: PageWidth; label: string }[] = [
   { value: 'full', label: 'Full width' },
   { value: 'compact', label: 'Compact centered' },
+]
+
+const TREE_EXPAND: { value: TreeExpand; label: string }[] = [
+  { value: 'one', label: 'Expand 1 level' },
+  { value: 'all', label: 'Expand all' },
 ]
 
 export function AccountModal({ onClose }: { onClose: () => void }) {
@@ -84,22 +90,48 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
 /** Kept outside the form: these are stored in this browser and apply on click. */
 function DisplaySettings() {
   const width = usePageWidth()
+  const treeExpand = useTreeExpand()
   return (
-    <div className="mt-5 border-t pt-4">
-      <fieldset aria-describedby="page-width-hint">
-        <legend className="mb-1 text-[13px] font-medium">Page width</legend>
-        <div className="flex flex-wrap gap-x-5 gap-y-1">
-          {WIDTHS.map(({ value, label }) => (
-            <label key={value} className="flex items-center gap-2">
-              <input type="radio" name="page-width" checked={width === value} onChange={() => setPageWidth(value)} />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <p id="page-width-hint" className="mt-1 text-xs text-muted">
+    <div className="mt-5 space-y-3 border-t pt-4">
+      <RadioRow legend="Page width" name="page-width" options={WIDTHS} value={width} onChange={setPageWidth} />
+      <RadioRow
+        legend="Sidebar tree on open"
+        name="tree-expand"
+        options={TREE_EXPAND}
+        value={treeExpand}
+        onChange={setTreeExpand}
+      />
+      <p id="display-hint" className="text-xs text-muted">
         Applies immediately, for this browser.
       </p>
     </div>
+  )
+}
+
+function RadioRow<T extends string>({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string
+  name: string
+  options: { value: T; label: string }[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <fieldset aria-describedby="display-hint">
+      <legend className="mb-1 text-[13px] font-medium">{legend}</legend>
+      <div className="flex flex-wrap gap-x-5 gap-y-1">
+        {options.map((o) => (
+          <label key={o.value} className="flex items-center gap-2">
+            <input type="radio" name={name} checked={value === o.value} onChange={() => onChange(o.value)} />
+            {o.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
