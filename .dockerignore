@@ -1,13 +1,13 @@
 # Allow-list: only what the Dockerfile copies goes into the build context.
 *
-!go.mod
-!go.sum
-!cmd/
-!internal/
-!frontend/
+!src/go.mod
+!src/go.sum
+!src/cmd/
+!src/internal/
+!src/frontend/
 
-frontend/node_modules
-frontend/dist
-internal/web/dist/*
+src/frontend/node_modules
+src/frontend/dist
+src/internal/web/dist/*
 **/.env*
 **/.DS_Store

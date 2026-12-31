@@ -3,9 +3,9 @@
 # --- Stage 1: build the frontend (architecture independent) -------------------
 FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend-builder
 WORKDIR /app
-COPY frontend/package*.json ./
+COPY src/frontend/package*.json ./
 RUN npm ci
-COPY frontend/ ./
+COPY src/frontend/ ./
 RUN npm run build
 
 # --- Stage 2: cross-compile the static Go binary ------------------------------
@@ -13,10 +13,10 @@ FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS backend-builder
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
-COPY go.mod go.sum ./
+COPY src/go.mod src/go.sum ./
 RUN go mod download
-COPY cmd/ ./cmd/
-COPY internal/ ./internal/
+COPY src/cmd/ ./cmd/
+COPY src/internal/ ./internal/
 # The frontend is embedded into the binary via go:embed.
 COPY --from=frontend-builder /app/dist/ ./internal/web/dist/
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \

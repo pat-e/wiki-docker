@@ -6,6 +6,7 @@ uploads/
 
 # Go build outputs
 /wiki
+/src/wiki
 /bin/
 *.exe
 *.test
@@ -14,9 +15,9 @@ uploads/
 # Frontend build / deps
 node_modules/
 dist/
-!internal/web/dist/
-internal/web/dist/*
-!internal/web/dist/.gitkeep
+!src/internal/web/dist/
+src/internal/web/dist/*
+!src/internal/web/dist/.gitkeep
 
 # Editor / OS files
 .vscode/
